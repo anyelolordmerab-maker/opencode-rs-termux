@@ -1,0 +1,90 @@
+name: seed-source
+
+# Siembra el repo público con el código fuente real de OpenCode v2.4.1 y OpenTUI v0.9.7.
+# Todo ocurre en GitHub; el teléfono no descarga nada.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag upstream de OpenCode"
+        type: string
+        default: "v2.4.1"
+        required: true
+      opentui_tag:
+        description: "Tag upstream de OpenTUI"
+        type: string
+        default: "v0.9.7"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seed-source-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clonar upstream (solo runner)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "${{ inputs.tag }}" \
+            https://github.com/anomalyco/opencode.git up
+          git clone --depth 1 --branch "${{ inputs.opentui_tag }}" \
+            https://github.com/anomalyco/opentui.git opentui
+          echo "opencode=$(git -C up rev-parse HEAD)"
+          echo "opentui=$(git -C opentui rev-parse HEAD)"
+
+      - name: Copiar fuentes al repo
+        run: |
+          set -euo pipefail
+          rm -rf rust reference scripts/opentui
+          mkdir -p rust reference scripts/opentui
+          cp -a up/packages/cli-rs/. rust/
+          for p in core cli server protocol tui data app sdk ui; do
+            [ -d "up/packages/$p" ] && mkdir -p "reference/$p" && cp -a "up/packages/$p/." "reference/$p/"
+          done
+          cp -a opentui/packages/native/. reference/opentui-native/
+          cp -a opentui/packages/rust/. reference/opentui-rust/
+          cp up/LICENSE LICENSE-UPSTREAM
+          cp opentui/LICENSE LICENSE-OPENTUI
+
+      - name: Traer receta Android de opentui desde repo público
+        run: |
+          set -euo pipefail
+          B=https://raw.githubusercontent.com/anyelolordmerab-maker/termux-native/main/build/opentui-recipe
+          for f in patch-094-v2.py build-opentui-android.sh bionic-compat.c required-symbols-094.txt verify-libopentui.sh; do
+            curl -fsSL "$B/$f" -o "scripts/opentui/$f"
+          done
+          chmod +x scripts/opentui/*.sh
+
+      - name: Manifiesto de origen
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          out = {
+            "opencode_tag": "${{ inputs.tag }}",
+            "opencode_commit": subprocess.check_output(["git","-C","up","rev-parse","HEAD"],text=True).strip(),
+            "opentui_tag": "${{ inputs.opentui_tag }}",
+            "opentui_commit": subprocess.check_output(["git","-C","opentui","rev-parse","HEAD"],text=True).strip(),
+            "rust_lines": int(subprocess.run("find rust -name '*.rs' -print0 | xargs -0 cat | wc -l",shell=True,capture_output=True,text=True).stdout),
+            "reference_lines": int(subprocess.run("find reference -type f \\( -name '*.ts' -o -name '*.tsx' \\) -print0 | xargs -0 cat | wc -l",shell=True,capture_output=True,text=True).stdout),
+          }
+          pathlib.Path("SOURCE-MANIFEST.json").write_text(json.dumps(out,indent=2))
+          print(out)
+          PY
+
+      - name: Commit y push
+        run: |
+          set -euo pipefail
+          git config user.name "dev"
+          git config user.email "dev@local"
+          git add -A
+          git commit -q -m "seed: fuente OpenCode ${{ inputs.tag }} + OpenTUI ${{ inputs.opentui_tag }} y receta Android" || true
+          git push origin HEAD:main
