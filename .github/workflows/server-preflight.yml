@@ -24,7 +24,7 @@ jobs:
           import pathlib
           p=pathlib.Path('rust/crates/server/src/endpoints.rs')
           s=p.read_text()
-          n=s.count('Endpoint {')
+          n=s.count('api_fn:')
           print('endpoints',n)
           assert n==190,n
           for must in ['/api/session','/api/provider','/api/config','/api/mcp','/api/command','/api/project']:
