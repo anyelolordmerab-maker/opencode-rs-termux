@@ -45,9 +45,9 @@ jobs:
           root = pathlib.Path("reference")
           rows = []
           pats = [
-              re.compile(r"^export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)"),
-              re.compile(r"^export\s+const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\("),
-              re.compile(r"^export\s+class\s+([A-Za-z_$][\w$]*)"),
+              re.compile(r"^export\s+(?:default\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\("),
+              re.compile(r"^export\s+(?:default\s+)?(?:async\s+)?const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:<[^>]*>\s*)?\("),
+              re.compile(r"^export\s+(?:default\s+)?class\s+([A-Za-z_$][\w$]*)"),
               re.compile(r"^\s{2,}(?:public\s+|private\s+|protected\s+)?(?:async\s+)?([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?::[^{]+)?\{"),
           ]
           mapping = {
@@ -67,7 +67,7 @@ jobs:
                       m = p.match(line)
                       if m:
                           name = m.group(1)
-                          if name in seen: continue
+                          if name in seen or name in {"if","for","while","switch","catch","return","constructor","function"}: continue
                           seen.add(name)
                           rows.append({
                               "file": str(f.relative_to(root)),
