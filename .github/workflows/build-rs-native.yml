@@ -1,7 +1,7 @@
 name: build-rs-native
 
 # Builds the Rust client/TUI (cli-rs) natively for Termux aarch64-bionic.
-# Source: this repo (seeded from anomalyco/opencode@v2.4.1 + anomalyco/opentui@v0.9.7, MIT).
+# Source: this repo (seeded from anomalyco/opencode@v2.4.3 + anomalyco/opentui@v0.9.9, MIT).
 # Publishes only .tar.zst + .sha256. No phone downloads.
 
 on:
@@ -68,7 +68,7 @@ jobs:
           p=pathlib.Path('reference/opentui-rust/crates/opentui-sys/src/generated.rs')
           s=p.read_text()
           n=len(set(re.findall(r'pub fn ([A-Za-z0-9_]+)',s)))
-          assert n==292,n
+          assert n==293,n
           print('SYMBOLS',n)
           PY
 
@@ -76,11 +76,11 @@ jobs:
         run: |
           set -euo pipefail
           export ZIG_BIN="$ZIG_BIN"
-          export OPENTUI_REF=v0.9.7
+          export OPENTUI_REF=v0.9.9
           export OPENTUI_TARGET="$TARGET.24"
           export WORK_DIR="$PWD/work"
           export OUT_LIB="$PWD/work/libopentui.a"
-          bash scripts/opentui/build-opentui-android.sh
+          bash scripts/opentui/build-opentui-android-099.sh
           test -s "$OUT_LIB"
           file "$OUT_LIB"
 
@@ -99,7 +99,7 @@ jobs:
           h=0xcbf29ce484222325
           for b in p: h=((h^b)*0x100000001b3)&0xffffffffffffffff
           print('header_hash',hex(h))
-          assert h==0x99dd2d0018a6caa3
+          assert h==0x95c14bf82763459a
           PY
 
       - name: Build Rust native
@@ -132,17 +132,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          tar --zstd -cf out/opencode-native-v2.4.1-aarch64.tar.zst opencode-native
-          ( cd out && sha256sum opencode-native-v2.4.1-aarch64.tar.zst > opencode-native-v2.4.1-aarch64.tar.zst.sha256 )
-          ( cd out && sha256sum -c opencode-native-v2.4.1-aarch64.tar.zst.sha256 )
+          tar --zstd -cf out/opencode-native-v2.4.3-aarch64.tar.zst opencode-native
+          ( cd out && sha256sum opencode-native-v2.4.3-aarch64.tar.zst > opencode-native-v2.4.3-aarch64.tar.zst.sha256 )
+          ( cd out && sha256sum -c opencode-native-v2.4.3-aarch64.tar.zst.sha256 )
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: opencode-rs-native
           path: |
-            out/opencode-native-v2.4.1-aarch64.tar.zst
-            out/opencode-native-v2.4.1-aarch64.tar.zst.sha256
+            out/opencode-native-v2.4.3-aarch64.tar.zst
+            out/opencode-native-v2.4.3-aarch64.tar.zst.sha256
           if-no-files-found: error
 
       - name: Publish release
@@ -151,8 +151,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create opencode-rs-v2.4.1 --target "$GITHUB_SHA" \
-            --title "OpenCode Rust native v2.4.1 (Termux)" \
-            --notes "Rust cli-rs + OpenTUI 0.9.7; ELF aarch64-bionic; source in repo." \
-            out/opencode-native-v2.4.1-aarch64.tar.zst \
-            out/opencode-native-v2.4.1-aarch64.tar.zst.sha256
+          gh release create opencode-rs-v2.4.3 --target "$GITHUB_SHA" \
+            --title "OpenCode Rust native v2.4.3 (Termux)" \
+            --notes "Rust cli-rs + OpenTUI 0.9.9; ELF aarch64-bionic; source in repo." \
+            out/opencode-native-v2.4.3-aarch64.tar.zst \
+            out/opencode-native-v2.4.3-aarch64.tar.zst.sha256
