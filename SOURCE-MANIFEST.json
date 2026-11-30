@@ -1,8 +1,8 @@
 {
-  "opencode_tag": "v2.4.1",
-  "opencode_commit": "6f0514052a3c859894ad01bb14cc14dda1e44b96",
-  "opentui_tag": "v0.9.7",
-  "opentui_commit": "4ea9c4035286e6d6eb75784ed21c52a9375c7035",
-  "rust_lines": 293991,
-  "reference_lines": 881926
+  "opencode_tag": "v2.4.3",
+  "opencode_commit": "4e517ca4987fd57daffef1b47dd16c31c165b114",
+  "opentui_tag": "v0.9.9",
+  "opentui_commit": "c93d6f5a57c6d206399d2506aa7e05153b88ffd5",
+  "rust_lines": 304441,
+  "reference_lines": 921949
 }
