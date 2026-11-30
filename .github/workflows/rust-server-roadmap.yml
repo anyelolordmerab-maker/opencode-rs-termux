@@ -1,0 +1,44 @@
+name: rust-server-roadmap
+
+# Genera SERVER-ROADMAP.md y SERVER-UNITS.json desde FUNCTION-MAP.json y el contrato API.
+# No compila binarios; solo documentación reproducible en GitHub.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  roadmap:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate
+        run: |
+          set -euo pipefail
+          test -s rust/FUNCTION-MAP.json
+          test -s rust/crates/api/src/generated/methods.rs
+          python3 scripts/generate-server-roadmap.py
+          test -s rust/SERVER-ROADMAP.md
+          test -s rust/SERVER-UNITS.json
+      - name: Commit
+        run: |
+          set -euo pipefail
+          git config user.name dev
+          git config user.email dev@local
+          git add rust/SERVER-ROADMAP.md rust/SERVER-UNITS.json
+          if git diff --cached --quiet; then
+            echo ROADMAP_CLEAN
+          else
+            git commit -q -m "docs: roadmap Rust server por funciones"
+            git push origin HEAD:main
+            echo ROADMAP_COMMITTED
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-roadmap
+          path: |
+            rust/SERVER-ROADMAP.md
+            rust/SERVER-UNITS.json
+          if-no-files-found: error
+          retention-days: 30
