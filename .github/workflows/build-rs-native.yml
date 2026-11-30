@@ -41,7 +41,11 @@ jobs:
           sudo apt-get install -y -qq curl xz-utils zstd file binutils python3 qemu-user-static
           echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-/usr/local/lib/android/sdk/ndk/27.3.13750724}" >> "$GITHUB_ENV"
           test -d "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
-          rustup target add "$RUST_TARGET"
+          rustup toolchain install 1.99.1 --profile minimal --component rust-src --target "$RUST_TARGET"
+          rustup override set 1.99.1
+          rustup target add "$RUST_TARGET" --toolchain 1.99.1
+          rustc +1.99.1 --print target-list | grep -qx "$RUST_TARGET"
+          rustup target list --installed --toolchain 1.99.1 | grep -qx "$RUST_TARGET"
 
       - name: Cache Zig
         uses: actions/cache@v4
