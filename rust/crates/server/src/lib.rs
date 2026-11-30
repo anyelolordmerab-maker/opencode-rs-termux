@@ -6,6 +6,6 @@
 
 pub mod endpoints;
 
-pub use endpoints::{count, find, Endpoint, ENDPOINTS};
+pub use endpoints::{ENDPOINTS, Endpoint, count, find};
 
 pub const CONTRACT_VERSION: &str = "v2.4.3";
