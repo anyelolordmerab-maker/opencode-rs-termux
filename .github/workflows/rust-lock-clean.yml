@@ -29,11 +29,12 @@ jobs:
           git config user.email dev@local
           git rm -r -f --cached up opentui 2>/dev/null || true
           rm -rf up opentui
-          git add -A rust up opentui
+          git add -A
           if git diff --cached --quiet; then
             echo CLEAN
           else
             git commit -q -m "rust: lock actualizado, fmt y limpieza de seed"
+            git pull --rebase -q origin main || true
             git push origin HEAD:main
             echo COMMITTED
           fi
