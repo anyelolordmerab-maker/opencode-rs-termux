@@ -1,0 +1,158 @@
+name: build-rs-native
+
+# Builds the Rust client/TUI (cli-rs) natively for Termux aarch64-bionic.
+# Source: this repo (seeded from anomalyco/opencode@v2.4.1 + anomalyco/opentui@v0.9.7, MIT).
+# Publishes only .tar.zst + .sha256. No phone downloads.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publicar binario en release"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-rs-native
+  cancel-in-progress: false
+
+env:
+  ZIG_VERSION: "0.17.1"
+  ANDROID_API: "24"
+  TARGET: "aarch64-linux-android"
+  RUST_TARGET: "aarch64-linux-android"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tools + NDK
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl xz-utils zstd file binutils python3 qemu-user-static
+          echo "ANDROID_NDK_HOME=${ANDROID_NDK_HOME:-/usr/local/lib/android/sdk/ndk/27.3.13750724}" >> "$GITHUB_ENV"
+          test -d "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"
+          rustup target add "$RUST_TARGET"
+
+      - name: Cache Zig
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/zig-x86_64-linux-${{ env.ZIG_VERSION }}
+          key: zig-${{ env.ZIG_VERSION }}-v1
+
+      - name: Download Zig
+        run: |
+          set -euo pipefail
+          Z="$RUNNER_TEMP/zig-x86_64-linux-$ZIG_VERSION"
+          if [ ! -x "$Z/zig" ]; then
+            curl -fsSL -o /tmp/zig.tar.xz "https://ziglang.org/download/$ZIG_VERSION/zig-x86_64-linux-$ZIG_VERSION.tar.xz"
+            tar -xf /tmp/zig.tar.xz -C "$RUNNER_TEMP"
+          fi
+          echo "ZIG_BIN=$Z/zig" >> "$GITHUB_ENV"
+          "$Z/zig" version | grep -qx "$ZIG_VERSION"
+
+      - name: Preflight symbols/syntax
+        run: |
+          set -euo pipefail
+                              python3 - <<'PY'
+          import re,pathlib
+          p=pathlib.Path('reference/opentui-rust/crates/opentui-sys/src/generated.rs')
+          s=p.read_text()
+          n=len(set(re.findall(r'pub fn ([A-Za-z0-9_]+)',s)))
+          assert n==292,n
+          print('SYMBOLS',n)
+          PY
+
+      - name: Build OpenTUI static (Android)
+        run: |
+          set -euo pipefail
+          export ZIG_BIN="$ZIG_BIN"
+          export OPENTUI_REF=v0.9.7
+          export OPENTUI_TARGET="$TARGET.24"
+          export WORK_DIR="$PWD/work"
+          export OUT_LIB="$PWD/work/libopentui.a"
+          bash scripts/opentui/build-opentui-android.sh
+          test -s "$OUT_LIB"
+          file "$OUT_LIB"
+
+      - name: Prepare OPENTUI_LIB_DIR
+        run: |
+          set -euo pipefail
+          D="$PWD/opentui-lib"
+          mkdir -p "$D"
+          cp work/libopentui.a "$D/libopentui.a"
+          cp reference/opentui-native/include/opentui.h "$D/opentui.h"
+          export OPENTUI_LIB_DIR="$D"
+          echo "OPENTUI_LIB_DIR=$D" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import hashlib,pathlib
+          p=pathlib.Path('opentui-lib/opentui.h').read_bytes()
+          h=0xcbf29ce484222325
+          for b in p: h=((h^b)*0x100000001b3)&0xffffffffffffffff
+          print('header_hash',hex(h))
+          assert h==0x99dd2d0018a6caa3
+          PY
+
+      - name: Build Rust native
+        env:
+          CC_aarch64_linux_android: clang
+          CXX_aarch64_linux_android: clang++
+        run: |
+          set -euo pipefail
+          N="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export PATH="$N:$PATH"
+          export CC_aarch64_linux_android="$N/aarch64-linux-android24-clang"
+          export CXX_aarch64_linux_android="$N/aarch64-linux-android24-clang++"
+          export AR_aarch64_linux_android="$N/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$N/aarch64-linux-android24-clang"
+          export RUSTFLAGS="-C link-arg=-fuse-ld=lld"
+          cd rust
+          cargo build --release --target "$RUST_TARGET" -p opencode-cli --bin opencode-native
+          cp "target/$RUST_TARGET/release/opencode-native" "$GITHUB_WORKSPACE/opencode-native"
+
+      - name: Validate native ELF
+        run: |
+          set -euo pipefail
+          file opencode-native
+          readelf -h opencode-native | grep -E 'Class|Machine|Type'
+          readelf -l opencode-native | grep -A1 interpreter | head -3
+          readelf -d opencode-native | grep NEEDED || true
+          if readelf -d opencode-native | grep -E 'libc\.so\.[0-9]|libstdc\+\+'; then echo GLIBC_DEP; exit 1; fi
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          tar --zstd -cf out/opencode-native-v2.4.1-aarch64.tar.zst opencode-native
+          ( cd out && sha256sum opencode-native-v2.4.1-aarch64.tar.zst > opencode-native-v2.4.1-aarch64.tar.zst.sha256 )
+          ( cd out && sha256sum -c opencode-native-v2.4.1-aarch64.tar.zst.sha256 )
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-rs-native
+          path: |
+            out/opencode-native-v2.4.1-aarch64.tar.zst
+            out/opencode-native-v2.4.1-aarch64.tar.zst.sha256
+          if-no-files-found: error
+
+      - name: Publish release
+        if: inputs.publish == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create opencode-rs-v2.4.1 --target "$GITHUB_SHA" \
+            --title "OpenCode Rust native v2.4.1 (Termux)" \
+            --notes "Rust cli-rs + OpenTUI 0.9.7; ELF aarch64-bionic; source in repo." \
+            out/opencode-native-v2.4.1-aarch64.tar.zst \
+            out/opencode-native-v2.4.1-aarch64.tar.zst.sha256
