@@ -1,0 +1,31 @@
+name: rust-fmt
+
+# Formatea el workspace Rust y commitea el resultado. No compila binarios.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fmt:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Format workspace
+        run: |
+          set -euo pipefail
+          cargo fmt --manifest-path rust/Cargo.toml
+          git config user.name dev
+          git config user.email dev@local
+          git add rust
+          if git diff --cached --quiet; then
+            echo FORMAT_CLEAN
+          else
+            git commit -q -m "rust: cargo fmt workspace"
+            git push origin HEAD:main
+            echo FORMAT_COMMITTED
+          fi
