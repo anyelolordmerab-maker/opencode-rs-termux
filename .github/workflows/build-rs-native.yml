@@ -110,6 +110,12 @@ jobs:
           assert h==0x95c14bf82763459a
           PY
 
+      - name: Patch opentui-sys for Android
+        run: |
+          set -euo pipefail
+          python3 scripts/patch-opentui-sys-android.py reference/opentui-rust/crates/opentui-sys/build.rs
+          grep -q 'aarch64-linux-android' reference/opentui-rust/crates/opentui-sys/build.rs
+
       - name: Build Rust native
         env:
           CC_aarch64_linux_android: clang
