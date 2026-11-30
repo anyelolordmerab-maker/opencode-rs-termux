@@ -1,0 +1,39 @@
+name: rust-server-preflight
+
+# Preflight del crate opencode-server: valida manifiesto, formato y compile del scaffold.
+# No compila el binario completo ni descarga nada al teléfono.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Contract sanity
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('rust/crates/server/src/endpoints.rs')
+          s=p.read_text()
+          n=s.count('Endpoint {')
+          print('endpoints',n)
+          assert n==190,n
+          for must in ['/api/session','/api/provider','/api/config','/api/mcp','/api/command','/api/project']:
+              assert must in s,must
+          PY
+      - name: Cargo metadata + fmt + check
+        run: |
+          set -euo pipefail
+          cargo metadata --manifest-path rust/Cargo.toml --no-deps --format-version 1 > /tmp/meta.json
+          python3 -c "import json; d=json.load(open('/tmp/meta.json')); names=[p['name'] for p in d['packages']]; assert 'opencode-server' in names; print('packages',len(names))"
+          cargo fmt --manifest-path rust/Cargo.toml --check
+          cargo check --manifest-path rust/Cargo.toml -p opencode-server --locked
