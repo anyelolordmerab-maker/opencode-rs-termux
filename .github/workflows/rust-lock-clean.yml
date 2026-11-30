@@ -1,0 +1,39 @@
+name: rust-lock-clean
+
+# Actualiza Cargo.lock tras añadir crates y elimina clones temporales del seed.
+# No compila binarios; solo prepara el repo para preflight limpio.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  clean:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Update lock and format
+        run: |
+          set -euo pipefail
+          cargo check --manifest-path rust/Cargo.toml -p opencode-server
+          cargo fmt --manifest-path rust/Cargo.toml
+      - name: Remove seed clones + commit
+        run: |
+          set -euo pipefail
+          git config user.name dev
+          git config user.email dev@local
+          git rm -r -f --cached up opentui 2>/dev/null || true
+          rm -rf up opentui
+          git add -A rust up opentui
+          if git diff --cached --quiet; then
+            echo CLEAN
+          else
+            git commit -q -m "rust: lock actualizado, fmt y limpieza de seed"
+            git push origin HEAD:main
+            echo COMMITTED
+          fi
