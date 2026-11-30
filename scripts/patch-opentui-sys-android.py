@@ -9,8 +9,8 @@ shutil.copy(p, p + ".bak")
 s = open(p).read()
 orig = s
 
-old = '        ("aarch64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "libopentui.so", "linux-arm64"),'
-new = old + '\n        ("aarch64-linux-android", "aarch64-linux-android", "libopentui.so", "android-arm64"),'
+old = '    ("aarch64-unknown-linux-gnu", "aarch64-linux", "libopentui.so", "linux-arm64"),'
+new = old + '\n    ("aarch64-linux-android", "aarch64-linux-android", "libopentui.so", "android-arm64"),'
 if '("aarch64-linux-android"' not in s:
     if old not in s:
         sys.exit("anchor missing: TARGETS aarch64 gnu")
