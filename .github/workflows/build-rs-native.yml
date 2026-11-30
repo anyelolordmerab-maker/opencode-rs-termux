@@ -63,6 +63,10 @@ jobs:
       - name: Preflight symbols/syntax
         run: |
           set -euo pipefail
+          python3 -m py_compile scripts/opentui/patch-099-static.py
+          python3 -m py_compile scripts/opentui/patch-099-bundle.py
+          grep -q 'libc-file' scripts/opentui/patch-099-static.py
+          grep -q 'args.len != 8' scripts/opentui/patch-099-bundle.py
                               python3 - <<'PY'
           import re,pathlib
           p=pathlib.Path('reference/opentui-rust/crates/opentui-sys/src/generated.rs')
