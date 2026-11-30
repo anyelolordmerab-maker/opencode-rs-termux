@@ -1,0 +1,110 @@
+name: rust-plan
+
+# Genera el plan de port y el inventario función-por-función desde el tag sembrado.
+# No compila binarios; solo escribe documentos en el repo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de OpenCode sembrado"
+        type: string
+        default: "v2.4.3"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rust-plan-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install rust-anything
+        run: cargo install rust-anything --locked
+
+      - name: Whole-app plan
+        run: |
+          set -euo pipefail
+          rust-anything analyze reference --whole-app --lang ts -o rust/PLAN.md
+          rust-anything analyze reference --whole-app --lang ts --json -o rust/PLAN.json
+          test -s rust/PLAN.md
+          test -s rust/PLAN.json
+
+      - name: Function-by-function inventory
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, re
+          root = pathlib.Path("reference")
+          rows = []
+          pats = [
+              re.compile(r"^export\s+(?:async\s+)?function\s+([A-Za-z_$][\w$]*)"),
+              re.compile(r"^export\s+const\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\("),
+              re.compile(r"^export\s+class\s+([A-Za-z_$][\w$]*)"),
+              re.compile(r"^\s{2,}(?:public\s+|private\s+|protected\s+)?(?:async\s+)?([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?::[^{]+)?\{"),
+          ]
+          mapping = {
+              "core": "opencode-core", "server": "opencode-server", "protocol": "opencode-protocol",
+              "cli": "opencode-cli", "tui": "opencode-tui", "data": "opencode-data",
+              "app": "opencode-app", "sdk": "opencode-sdk", "ui": "opencode-ui",
+          }
+          for f in sorted(root.rglob("*")):
+              if not f.is_file() or f.suffix not in {".ts", ".tsx"}:
+                  continue
+              text = f.read_text(errors="replace")
+              pkg = f.relative_to(root).parts[0]
+              crate = mapping.get(pkg, "opencode-core")
+              seen = set()
+              for i, line in enumerate(text.splitlines(), 1):
+                  for p in pats:
+                      m = p.match(line)
+                      if m:
+                          name = m.group(1)
+                          if name in seen: continue
+                          seen.add(name)
+                          rows.append({
+                              "file": str(f.relative_to(root)),
+                              "line": i,
+                              "symbol": name,
+                              "rust_crate": crate,
+                              "rust_target": f"rust/{crate}/src/" + str(f.relative_to(root)).replace("/", "__").replace(".tsx", ".rs").replace(".ts", ".rs"),
+                              "state": "covered-by-cli-rs" if pkg in {"cli","tui"} else "to-port",
+                          })
+                          break
+          out = pathlib.Path("rust")
+          (out/"FUNCTION-MAP.json").write_text(json.dumps(rows, indent=2))
+          md = ["# Function-by-function map", "", f"total functions/classes: {len(rows)}", ""]
+          md.append("| source | symbol | Rust crate | target | state |")
+          md.append("|---|---|---|---|---|")
+          for r in rows[:20000]:
+              md.append("| {file}:{line} | {symbol} | {rust_crate} | {rust_target} | {state} |".format(**r))
+          (out/"FUNCTION-MAP.md").write_text("\n".join(md) + "\n")
+          print("functions", len(rows))
+          PY
+
+      - name: Commit plan
+        run: |
+          set -euo pipefail
+          git config user.name dev
+          git config user.email dev@local
+          git add rust/PLAN.md rust/PLAN.json rust/FUNCTION-MAP.md rust/FUNCTION-MAP.json
+          git commit -q -m "rust: whole-app plan + function map for ${{ inputs.tag }}" || true
+          git push origin HEAD:main
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rust-plan-${{ inputs.tag }}
+          path: |
+            rust/PLAN.md
+            rust/PLAN.json
+            rust/FUNCTION-MAP.md
+            rust/FUNCTION-MAP.json
+          if-no-files-found: error
+          retention-days: 30
