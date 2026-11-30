@@ -1,0 +1,112 @@
+{
+  "source": "FUNCTION-MAP.json + crates/api/src/generated/methods.rs",
+  "tag": "v2.4.3",
+  "commit": "4e517ca4987fd57daffef1b47dd16c31c165b114",
+  "functions": 5709,
+  "endpoints": 190,
+  "waves": [
+    {
+      "wave": 0,
+      "name": "Contrato y scaffold",
+      "description": "Tabla de endpoints, crate opencode-server, plan y function-map.",
+      "gate": "Crate compila; tabla de 190 endpoints; plan y mapa generados.",
+      "functions": 1291,
+      "covered": 1291,
+      "to_port": 0
+    },
+    {
+      "wave": 1,
+      "name": "Boot/config/health",
+      "description": "version, help, config, env, info, location, pair y arranque del servidor embebido.",
+      "gate": "`--version`/`--help`; `/api/info`, config y health con replay del original.",
+      "functions": 176,
+      "covered": 0,
+      "to_port": 176
+    },
+    {
+      "wave": 2,
+      "name": "Sesi\u00f3n/mensaje/DB/SSE",
+      "description": "session CRUD, messages, eventos SSE, store SQLite y protocolo.",
+      "gate": "Replay de sesi\u00f3n/mensaje; SSE; DB SQLite compatible.",
+      "functions": 672,
+      "covered": 0,
+      "to_port": 672
+    },
+    {
+      "wave": 3,
+      "name": "Providers/modelos/auth",
+      "description": "cat\u00e1logo, credenciales, routing de modelos, account y l\u00edmites.",
+      "gate": "Replay de providers/modelos; auth; l\u00edmites y errores.",
+      "functions": 154,
+      "covered": 0,
+      "to_port": 154
+    },
+    {
+      "wave": 4,
+      "name": "Tools/permisos/sandbox",
+      "description": "bash, filesystem, patch, web, permisos, FFF y sandbox.",
+      "gate": "Replay de tools/permisos; sandbox; FFF.",
+      "functions": 143,
+      "covered": 0,
+      "to_port": 143
+    },
+    {
+      "wave": 5,
+      "name": "MCP/LSP/agentes/plugins",
+      "description": "MCP, LSP, agents, plugins, skills y capacidades avanzadas.",
+      "gate": "Replay de MCP/LSP/agentes/plugins/skills.",
+      "functions": 505,
+      "covered": 0,
+      "to_port": 505
+    },
+    {
+      "wave": 6,
+      "name": "Superficie web (opcional)",
+      "description": "app/ui/sdk: assets web embebidos o port incremental a Rust.",
+      "gate": "Assets web servidos desde el mismo binario (si se conserva la UI web).",
+      "functions": 2768,
+      "covered": 0,
+      "to_port": 2768
+    },
+    {
+      "wave": 7,
+      "name": "Lift final",
+      "description": "Integrar servidor Rust en opencode-native, quitar fallback TS, single ELF.",
+      "gate": "`app lift` sin fallback TS; replay completo; ELF final; .tar.zst + sha256.",
+      "functions": 0,
+      "covered": 0,
+      "to_port": 0
+    }
+  ],
+  "endpoint_groups": {
+    "agent": 2,
+    "auth": 1,
+    "command": 1,
+    "config": 2,
+    "credential": 5,
+    "debug": 3,
+    "event": 1,
+    "experimental": 75,
+    "form": 1,
+    "fs": 3,
+    "info": 1,
+    "integration": 11,
+    "location": 2,
+    "mcp": 2,
+    "model": 2,
+    "pair": 1,
+    "permission": 4,
+    "plugin": 4,
+    "project": 2,
+    "provider": 2,
+    "pty": 6,
+    "reference": 1,
+    "rpc": 1,
+    "session": 39,
+    "shell": 5,
+    "skill": 1,
+    "vcs": 6,
+    "websearch": 2,
+    "worktree": 4
+  }
+}
