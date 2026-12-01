@@ -1,0 +1,145 @@
+name: bun-inspect
+
+# Detecta qué entra en el bundle Bun y qué hace en runtime:
+# - metafile JSON + markdown (grafo de módulos/dependencias/hijos)
+# - CPU/heap profile en markdown (hotspots reales)
+# No compila el binario nativo ni baja nada al teléfono.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag upstream de OpenCode"
+        type: string
+        default: "v2.4.3"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bun-inspect-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq unzip curl python3
+          curl -fsSL -o /tmp/bun.zip \
+            https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64.zip
+          unzip -q -o /tmp/bun.zip -d /tmp/bun
+          sudo cp /tmp/bun/bun-linux-x64/bun /usr/local/bin/bun
+          bun --version | grep -q '1.4.5'
+
+      - name: Fetch upstream source
+        run: |
+          set -euo pipefail
+          rm -rf up
+          git clone --depth 1 --branch "${{ inputs.tag }}" \
+            https://github.com/anomalyco/opencode.git up
+          echo "commit=$(git -C up rev-parse HEAD)"
+
+      - name: Install JS deps
+        working-directory: up
+        run: |
+          set -euo pipefail
+          bun install --os="*" --cpu="*" --libc="*"
+
+      - name: Bundle graph metafiles
+        working-directory: up
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/reports"
+          bun build \
+            packages/cli/src/index.ts \
+            packages/cli/src/photon-worker.ts \
+            packages/cli/src/claude-folder-worker.ts \
+            --target=bun \
+            --outdir=/tmp/bun-inspect-out \
+            --metafile="$GITHUB_WORKSPACE/reports/bun-metafile.json" \
+            --metafile-md="$GITHUB_WORKSPACE/reports/bun-metafile.md"
+          test -s "$GITHUB_WORKSPACE/reports/bun-metafile.json"
+          test -s "$GITHUB_WORKSPACE/reports/bun-metafile.md"
+
+      - name: Runtime CPU/heap profile
+        working-directory: up
+        run: |
+          set -euo pipefail
+          export HOME="$GITHUB_WORKSPACE/work/home"
+          export XDG_DATA_HOME="$HOME/.local/share"
+          export XDG_CACHE_HOME="$HOME/.cache"
+          export XDG_CONFIG_HOME="$HOME/.config"
+          export XDG_STATE_HOME="$HOME/.local/state"
+          export TMPDIR="$GITHUB_WORKSPACE/work/tmp"
+          export OPENCODE_SERVER_PASSWORD=ci
+          mkdir -p "$HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME" "$TMPDIR"
+          set +e
+          timeout 75 bun --cpu-prof-md --heap-prof-md \
+            packages/cli/src/index.ts serve --hostname 127.0.0.1 --port 4099 \
+            > "$GITHUB_WORKSPACE/reports/bun-profile.md" 2>&1 &
+          PID=$!
+          for i in $(seq 1 30); do
+            curl -sS -u ":ci" -o /dev/null -w '%{http_code}' \
+              http://127.0.0.1:4099/api/info > "$GITHUB_WORKSPACE/reports/probe.txt" 2>/dev/null || true
+            grep -q '200' "$GITHUB_WORKSPACE/reports/probe.txt" && break
+            sleep 1
+          done
+          for i in $(seq 1 20); do
+            curl -sS -u ":ci" -X POST http://127.0.0.1:4099/api/session \
+              -H 'content-type: application/json' -d '{}' \
+              -o "$GITHUB_WORKSPACE/reports/session.json" 2>/dev/null || true
+            sleep 0.2
+          done
+          kill -TERM "$PID" 2>/dev/null || true
+          wait "$PID" 2>/dev/null || true
+          set -e
+          test -s "$GITHUB_WORKSPACE/reports/bun-profile.md"
+
+      - name: Summarize
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib
+          r = pathlib.Path("reports")
+          m = json.loads((r/"bun-metafile.json").read_text())
+          inputs = m.get("inputs", {})
+          outputs = m.get("outputs", {})
+          summary = {
+            "tag": "${{ inputs.tag }}",
+            "modules": len(inputs),
+            "outputs": len(outputs),
+            "largest_modules": sorted(
+              ((v.get("bytes", 0), k) for k, v in inputs.items()), reverse=True
+            )[:30],
+          }
+          (r/"bun-inspect-summary.json").write_text(json.dumps(summary, indent=2))
+          print("modules", summary["modules"], "outputs", summary["outputs"])
+          PY
+
+      - name: Commit reports
+        run: |
+          set -euo pipefail
+          git config user.name dev
+          git config user.email dev@local
+          git add reports
+          if git diff --cached --quiet; then
+            echo REPORT_CLEAN
+          else
+            git commit -q -m "inspect: Bun bundle graph y CPU/heap profile v${{ inputs.tag }}"
+            git push origin HEAD:main
+            echo REPORT_COMMITTED
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bun-inspect-${{ inputs.tag }}
+          path: reports/*
+          if-no-files-found: error
+          retention-days: 30
