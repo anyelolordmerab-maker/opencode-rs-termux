@@ -53,18 +53,28 @@ jobs:
           bun install --os="*" --cpu="*" --libc="*"
 
       - name: Bundle graph metafiles
-        working-directory: up
+        working-directory: up/packages/cli
+        env:
+          OPENCODE_TARGET: linux-arm64
         run: |
           set -euo pipefail
           mkdir -p "$GITHUB_WORKSPACE/reports"
-          bun build \
-            packages/cli/src/index.ts \
-            packages/cli/src/photon-worker.ts \
-            packages/cli/src/claude-folder-worker.ts \
-            --target=bun \
-            --outdir=/tmp/bun-inspect-out \
-            --metafile="$GITHUB_WORKSPACE/reports/bun-metafile.json" \
-            --metafile-md="$GITHUB_WORKSPACE/reports/bun-metafile.md"
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('script/build.ts')
+          s = p.read_text()
+          old = '  const result = await Bun.build({\n'
+          new = ('  const result = await Bun.build({\n'
+                 '    metafile: {\n'
+                 '      json: process.env.GITHUB_WORKSPACE + "/reports/bun-metafile.json",\n'
+                 '      markdown: process.env.GITHUB_WORKSPACE + "/reports/bun-metafile.md",\n'
+                 '    },\n')
+          if 'metafile: {' not in s:
+              assert old in s
+              s = s.replace(old, new, 1)
+              p.write_text(s)
+          PY
+          bun run ./script/build.ts --outdir=/tmp/bun-inspect-out --skip-install --skip-web-ui
           test -s "$GITHUB_WORKSPACE/reports/bun-metafile.json"
           test -s "$GITHUB_WORKSPACE/reports/bun-metafile.md"
 
