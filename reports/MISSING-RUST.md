@@ -15,7 +15,7 @@ Este documento es la lista canónica de trabajo pendiente. Cada punto indica
 | Área | Estado |
 |---|---|
 | Rutas del contrato 2.4.3 | **195 / 195** (116 core + 79 experimentales) |
-| Rutas experimentales con storage real | 63 / 79 (16 siguen siendo respuesta genérica) |
+| Rutas experimentales con storage real | 68 / 79 (11 siguen siendo respuesta genérica) |
 | Catálogo `models.dev` v2.4.3 | **Portado** (`source.rs` con `type`, `capabilities` anidadas, `cost.text`, overrides por contexto) |
 | Snapshot de modelos | Descargado del tag 2.4.3 y verificado por SHA-256 |
 | Plugin ABI | Motor **Boa** embebido (JS puro Rust), sin Bun ni `.so` |
@@ -48,11 +48,11 @@ por conducta real o por el error exacto del oráculo:
 | POST | `/api/experimental/machine` | Registro de máquina (hoy 403 igual que el oráculo con machines off) |
 | GET | `/api/experimental/machine/link` | Enlace de dispositivo |
 | DELETE | `/api/experimental/machine/:name` | Baja de máquina |
-| POST | `/api/experimental/space/reset` | Reset de espacio persistido |
-| POST | `/api/experimental/space/subscribe` | Suscripción WebSocket |
-| POST | `/api/experimental/space/sync` | Sincronización incremental |
-| POST | `/api/experimental/space/unsubscribe` | Baja de suscripción |
-| POST | `/api/experimental/space/write` | Escritura con resolución de conflictos |
+| POST | `/api/experimental/space/reset` | **Portado**: cambio de epoch y persistencia |
+| POST | `/api/experimental/space/subscribe` | **Portado**: registro de suscripción (falta entrega SSE) |
+| POST | `/api/experimental/space/sync` | **Portado**: snapshot/delta con cursores y páginas |
+| POST | `/api/experimental/space/unsubscribe` | **Portado** |
+| POST | `/api/experimental/space/write` | **Portado**: revisiones, límites y tombstones |
 | POST | `/api/experimental/voice/session` | Sesión de voz/TTS |
 
 Además, estas áreas tienen CRUD pero no el motor detrás:
