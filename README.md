@@ -15,8 +15,9 @@ future upstream versions.
 ## Current state
 
 - The HTTP contract v2.4.3 has **195 operations** (116 core, 79 experimental).
-- `Eternal130/OpenCode-Rust` covers **141/195 (72.3 %)** before patches, **145/195 (74.4 %)** after
-  `patches/donor-core-gaps.patch`; core goes from 112/116 to **116/116 (100 %)**.
+- `Eternal130/OpenCode-Rust` covers **141/195** before patches; **195/195 routes (100 %)** after
+  `donor-core-gaps.patch` + `donor-experimental.patch`. Core: **116/116**.
+  `donor-size-opt.patch` shrinks the ELF with fat LTO, `opt-level="z"` and full strip.
 - The donor is MIT, pinned at `cf5d0754c359660e43cc2036bed41fc8ced8066b`.
 - A native `aarch64-linux-android` `opencode-rust` ELF (CLI + TUI + server) is
   built by `build-donor-server-android.yml` and uploaded as a GitHub artifact.
