@@ -62,6 +62,12 @@ jobs:
           scripts/fetch-eternal130.sh vendor/eternal130
           git -C vendor/eternal130 rev-parse HEAD
 
+      - name: Apply Android donor patches
+        run: |
+          set -euo pipefail
+          chmod +x scripts/patch-donor-android.sh
+          scripts/patch-donor-android.sh vendor/eternal130
+
       - name: Configure cross compilation
         run: |
           set -euo pipefail
@@ -76,13 +82,13 @@ jobs:
             echo "CXXFLAGS_aarch64_linux_android=-O2 -fPIC"
           } >> "$GITHUB_ENV"
 
-      - name: Build oc-server
+      - name: Build opencode-rust (CLI + TUI + server)
         run: |
           set -euo pipefail
           cd vendor/eternal130
-          cargo build --release -p oc-server --bin oc-server --target aarch64-linux-android
-          file target/aarch64-linux-android/release/oc-server
-          "$STRIP" --strip-unneeded target/aarch64-linux-android/release/oc-server
+          cargo build --release -p oc-cli --bin opencode-rust --target aarch64-linux-android
+          file target/aarch64-linux-android/release/opencode-rust
+          "$STRIP" --strip-unneeded target/aarch64-linux-android/release/opencode-rust
 
       - name: Package
         id: package
@@ -92,18 +98,18 @@ jobs:
           sudo apt-get install -y -qq zstd
           SHA="$(git -C vendor/eternal130 rev-parse --short=12 HEAD)"
           mkdir -p dist
-          cp vendor/eternal130/target/aarch64-linux-android/release/oc-server \
-             dist/opencode-rs-server-android
-          tar -C dist -I 'zstd -19 -T0' -cf "dist/opencode-rs-server-android-${SHA}.tar.zst" \
-             opencode-rs-server-android
-          sha256sum "dist/opencode-rs-server-android-${SHA}.tar.zst" \
-             > "dist/opencode-rs-server-android-${SHA}.tar.zst.sha256"
+          cp vendor/eternal130/target/aarch64-linux-android/release/opencode-rust \
+             dist/opencode-rust-android
+          tar -C dist -I 'zstd -19 -T0' -cf "dist/opencode-rust-android-${SHA}.tar.zst" \
+             opencode-rust-android
+          sha256sum "dist/opencode-rust-android-${SHA}.tar.zst" \
+             > "dist/opencode-rust-android-${SHA}.tar.zst.sha256"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           ls -lh dist
 
       - uses: actions/upload-artifact@v4
         with:
-          name: opencode-rs-server-android-${{ steps.package.outputs.sha }}
+          name: opencode-rust-android-${{ steps.package.outputs.sha }}
           path: dist/*
           if-no-files-found: error
 
@@ -114,11 +120,11 @@ jobs:
         run: |
           set -euo pipefail
           SHA="${{ steps.package.outputs.sha }}"
-          TAG="rust-server-${SHA}"
+          TAG="rust-elf-${SHA}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
           else
             gh release create "$TAG" dist/* \
-              --title "opencode Rust server (${SHA})" \
-              --notes "Native aarch64-bionic server built from Eternal130/OpenCode-Rust at ${SHA}. MIT; see THIRD_PARTY.md."
+              --title "opencode Rust ELF (${SHA})" \
+              --notes "Native aarch64-bionic CLI+TUI+server built from Eternal130/OpenCode-Rust at ${SHA}. MIT; see THIRD_PARTY.md."
           fi
