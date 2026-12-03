@@ -157,6 +157,14 @@ Definición de terminado para una versión:
 - SSE, SQLite, PTY, MCP/OAuth, TLS y XDG probados con casos reales.
 - Un solo ELF, sin `.so` sueltos, sólo librerías del sistema.
 
+## 6.1 Regla de oro del hardware
+
+**Nunca se compila en el teléfono.** El móvil sólo ejecuta el ELF terminado.
+Toda compilación, `cargo check`, `rustfmt` y generación de parches ocurre en
+GitHub Actions o en una workstation. En Termux sólo se hacen pruebas de
+ejecución (`termux-test-donor.sh`, `termux-test-tui.py`) y eso únicamente
+cuando el usuario autoriza la descarga.
+
 ## 7. Android / Termux
 
 ```bash
@@ -164,7 +172,9 @@ scripts/build-termux-elf.sh --donor-ref "$DONOR_REF" --out dist
 scripts/verify-elf.sh dist/opencode-rust-android
 ```
 
-El script aplica los parches reutilizables:
+El script aplica los parches reutilizables, en este orden:
+- `patches/donor-core-gaps.patch`: los 4 endpoints core de v2.4.3 (ver
+  `reports/translation/2.4.3/CORE-GAPS.md`).
 
 - `patches/termios-android`: `termios` acepta `target_os = "android"`.
 - `scripts/patch-opentui-android.py`: `ptsname_r`, `pipe2`, `raise`,
