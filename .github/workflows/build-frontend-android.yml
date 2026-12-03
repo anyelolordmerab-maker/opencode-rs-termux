@@ -1,0 +1,106 @@
+name: build-frontend-android
+
+# Compila el CLI/TUI oficial de 2.4.3 (`packages/cli-rs`, binario
+# `opencode-native`) para aarch64-linux-android usando la libopentui estática
+# construida por `build-opentui-android`.
+on:
+  workflow_dispatch:
+    inputs:
+      cli_ref:
+        description: "OpenCode ref/tag del frontend"
+        required: true
+        default: "v2.4.3"
+      opentui_run_id:
+        description: "Run de build-opentui-android con el artefacto"
+        required: true
+        default: "47216117648"
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download libopentui.a
+        uses: actions/download-artifact@v4
+        with:
+          name: libopentui-android-v0.9.9
+          path: opentui-lib
+          run-id: ${{ inputs.opentui_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install 1.99.0 --profile minimal
+          rustup default 1.99.0
+          rustup target add --toolchain 1.99.0 aarch64-linux-android
+
+      - name: Fetch official cli-rs
+        run: |
+          chmod +x scripts/fetch-cli-rs.sh
+          scripts/fetch-cli-rs.sh "${{ inputs.cli_ref }}" vendor/cli-rs
+
+      - name: Locate NDK
+        run: |
+          set -euo pipefail
+          NDK="${ANDROID_NDK_HOME:-}"
+          if [ -z "$NDK" ] || [ ! -d "$NDK" ]; then
+            NDK="$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          fi
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          test -x "$BIN/aarch64-linux-android24-clang"
+          {
+            echo "NDK=$NDK"
+            echo "CC=$BIN/aarch64-linux-android24-clang"
+            echo "CXX=$BIN/aarch64-linux-android24-clang++"
+            echo "AR=$BIN/llvm-ar"
+            echo "RANLIB=$BIN/llvm-ranlib"
+            echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$BIN/aarch64-linux-android24-clang"
+            echo "OPENTUI_LIB_DIR=$PWD/opentui-lib"
+          } >> "$GITHUB_ENV"
+          ls -lh opentui-lib
+
+      - name: Build opencode-native for bionic
+        run: |
+          set -euo pipefail
+          cd vendor/cli-rs
+          set +e
+          cargo build -p opencode-cli --bin opencode-native --release \
+            --target aarch64-linux-android --message-format=json \
+            > /tmp/frontend.json 2>/tmp/frontend.err
+          RC=$?
+          set -e
+          python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/frontend.json || true
+          exit $RC
+
+      - name: Verify binary
+        if: success()
+        run: |
+          set -euo pipefail
+          BIN=vendor/cli-rs/target/aarch64-linux-android/release/opencode-native
+          test -x "$BIN"
+          file "$BIN"
+          readelf -h "$BIN" | grep -E 'Class|Machine|Type'
+          readelf -l "$BIN" | grep -i interpreter || true
+          ls -lh "$BIN"
+          sha256sum "$BIN" | tee "$BIN.sha256"
+
+      - name: Upload frontend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-native-android-${{ inputs.cli_ref }}
+          path: |
+            vendor/cli-rs/target/aarch64-linux-android/release/opencode-native
+            vendor/cli-rs/target/aarch64-linux-android/release/opencode-native.sha256
+            /tmp/frontend.summary
+            /tmp/frontend.err
+          if-no-files-found: warn
