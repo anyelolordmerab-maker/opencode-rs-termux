@@ -14,9 +14,9 @@ frente web ni escritorio, porque el usuario los usa en terminal.
 | `cli` | `oc-cli` v2.0.24 | Integrar `packages/cli-rs` v2.4.3 |
 | `tui` | `oc-tui` v2.0.24 | Integrar TUI de `cli-rs` v2.4.3 |
 | `plugin` / `plugins` | `oc-plugin-host`, sin Bun embebido | ABI Rust para plugins reales |
-| `codemode` | Ausente | Port de `agent()` / `llm()` |
-| `process-daemon` | `oc-pty` parcial | Paridad completa del daemon PTY |
-| `merman` / `latex` | Ausente | Render de diagramas/fórmulas |
+| `codemode` | Parcial: `oc-core/src/tool/codemode.rs` y seam en `EngineOptions` | Completar intérprete y catálogo |
+| `process-daemon` | `oc-pty` 4 `.rs` + PTY in-process | Paridad completa del daemon PTY |
+| `merman` / `latex` | Parcial: `oc-tui/.../markdown.rs` ya renderiza fences | Completar render y extensiones |
 | `data` / `util` / `client` / `theme` / `syntax` | Parcial | Cerrar deltas |
 | Subsistemas experimentales | Envelopes 200 | Storage real: artifacts, blob, automation, push, voice, machine, space, job, fs watch, usage, browser tunnel |
 
