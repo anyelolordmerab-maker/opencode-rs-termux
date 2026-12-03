@@ -48,6 +48,19 @@ jobs:
           chmod +x scripts/fetch-cli-rs.sh
           scripts/fetch-cli-rs.sh "${{ inputs.cli_ref }}" vendor/cli-rs
 
+      - name: Verify cli-rs layout (fail fast)
+        run: |
+          set -euo pipefail
+          ROOT=vendor/cli-rs/packages/cli-rs
+          test -f "$ROOT/Cargo.toml" || {
+            echo "cli-rs workspace not found at $ROOT" >&2
+            find vendor/cli-rs -maxdepth 3 -name Cargo.toml | head -10 >&2
+            exit 1
+          }
+          grep -q 'name = "opencode-cli"' "$ROOT/crates/cli/Cargo.toml"
+          grep -q 'opentui' "$ROOT/Cargo.toml"
+          echo "cli-rs layout ok"
+
       - name: Locate NDK
         run: |
           set -euo pipefail
