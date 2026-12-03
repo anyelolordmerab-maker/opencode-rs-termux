@@ -68,21 +68,21 @@ Rutas verificadas que importan:
 | Área | Ruta upstream @ v2.4.3 |
 |---|---|
 | Definición de la API experimental | `packages/protocol/src/groups/experimental.ts` y `packages/protocol/src/groups/experimental/browser-tunnel.ts` |
-| Esquemas de dominio | `packages/schema/src/{space,push,job,generate,artifact,automation,machine,blob,media}.ts` |
+| Esquemas de dominio | `packages/schema/src/{space,push,job,generate,artifact,automation,machine}.ts`, `packages/schema/src/blob-store.ts`, `packages/schema/src/config/media.ts` |
 | Grupos de protocolo | `packages/protocol/src/groups/{machine,space,job,push,automation,artifact,blob,media,persistent-pty,generate,voice,mcp}.ts` |
 | Catálogo de modelos | `packages/core/src/models-dev.ts` y `packages/core/src/models-dev/snapshot.txt` |
 | Provider/modelo | `packages/core/src/provider.ts`, `packages/core/src/model.ts`, `packages/core/src/config/plugin/provider*.ts` |
 | Handlers del server | `packages/server/src/handlers/**` (incluye `experimental/browser-tunnel.ts`) |
 | Proyecto | `packages/core/src/project*.ts` |
-| Almacenamiento/migraciones | `packages/core/src/storage/**` |
+| Almacenamiento/migraciones | `packages/core/src/database/**` (migraciones y `storage-failure.ts`) |
 | Sesiones/mensajes | `packages/core/src/session/**` |
 | Herramientas | `packages/core/src/tool/**` |
-| MCP/OAuth | `packages/core/src/mcp/**`, `packages/opencode/src/auth/**` |
+| MCP/OAuth/Auth | `packages/core/src/mcp/**`, `packages/core/src/oauth/**`, `packages/cli-rs/crates/cli/src/commands/auth.rs` |
 | Code Mode | `packages/core/src/codemode/**` |
-| LSP | `packages/core/src/lsp/**` |
+| LSP | `packages/schema/src/lsp-event.ts` |
 | Snapshots/worktrees | `packages/core/src/snapshot*`, `packages/core/src/worktree*` |
 | CLI/TUI oficial en Rust | `packages/cli-rs/crates/{cli,tui,ui,api,api-types,plugin,plugin-abi,acp,store,service,util,local,mini,drive,latex,mermaid,parity}` |
-| OpenTUI | `anomalyco/opentui` tag **v0.9.9** (`packages/native/build.zig`) |
+| OpenTUI | repo `anomalyco/opentui` tag **v0.9.9** — `native/build.zig` |
 
 Receta local ya validada para OpenTUI en bionic (copiada al repo en
 `vendor/opentui-recipe/`):
@@ -120,13 +120,13 @@ spawnear otro ejecutable.
 | `/api/plugin/install` → 404 | protocolo 2.4.3 | `misc.rs`/router | status 404 |
 | Barrido de las 85 GET + mutante | contrato local | workflow + `parity-http.py` | matriz completa |
 | SSE: orden, payload, `Last-Event-ID`, gzip | `packages/core/src/session/event*.ts`, `packages/server/src/**/event*` | `oc-server` (event bus) | suite SSE |
-| SQLite: migraciones 2.4.3 y DB bidireccional | `packages/core/src/storage/**` | `oc-core` storage | suite DB |
+| SQLite: migraciones 2.4.3 y DB bidireccional | `packages/core/src/database/**` | `oc-core` storage | suite DB |
 | PTY/process-daemon | `packages/process-daemon/**` (39 `.rs`) + `packages/core/src/pty*` | `oc-pty` | suite PTY |
 | MCP stdio/HTTP/SSE + OAuth | `packages/core/src/mcp/**` | `oc-core`/`oc-server` | suite MCP |
 | Code Mode sandbox | `packages/core/src/codemode/**` | `oc-core/src/tool/codemode.rs` | suite Code Mode |
-| Auth (login/logout, refresh, external) | `packages/opencode/src/auth/**` | `oc-cli`/`oc-core` | comandos y API |
+| Auth (login/logout, refresh, external) | `packages/cli-rs/crates/cli/src/commands/auth.rs` y `packages/core/src/oauth/**` | `oc-cli`/`oc-core` | comandos y API |
 | Tools y permisos | `packages/core/src/tool/**` | `oc-core/src/tool/**` | suite tools |
-| LSP/formatters | `packages/core/src/lsp/**` | `oc-core`/`oc-cli` | suite LSP |
+| LSP/formatters | `packages/schema/src/lsp-event.ts` | `oc-core`/`oc-cli` | suite LSP |
 | Snapshots/worktrees/revert | `packages/core/src/snapshot*`, `worktree*` | `oc-core` | suite |
 | ACP | `packages/cli-rs/crates/acp/**` | nuevo crate/port | tests ACP |
 
@@ -264,7 +264,7 @@ TAREA
    (`packages/schema/src/*.ts`), core (`packages/core/src/{model,provider,project,
    storage,session,tool,mcp,codemode,lsp,snapshot,worktree}*`), server
    (`packages/server/src/handlers/**`), CLI/TUI (`packages/cli-rs/crates/**`) y
-   OpenTUI (anomalyco/opentui v0.9.9, `packages/native/build.zig`).
+   OpenTUI (anomalyco/opentui v0.9.9, `native/build.zig` (repo opentui)).
 2. Produce un DOCUMENTO DE PORTE completo, archivo por archivo:
    - ruta TS de origen (con tag y ruta exacta),
    - ruta Rust destino dentro de `overlays/`,
