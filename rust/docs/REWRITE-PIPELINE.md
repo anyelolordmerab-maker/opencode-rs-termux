@@ -97,9 +97,9 @@ cada unidad esté cableada.
 
 ```bash
 rust-anything app record "upstream/$VERSION" -- \
-  bun "$PWD/upstream/$VERSION/packages/cli/src/index.ts"
+  bun "$PWD/upstream/$VERSION/packages/cli/src/index.ts" --version
 
-rust-anything app record --http --port 4099 "upstream/$VERSION" -- \
+rust-anything app record --http "upstream/$VERSION" -- \
   bun "$PWD/upstream/$VERSION/packages/cli/src/index.ts" serve --port {port}
 
 rust-anything app front-door "upstream/$VERSION"

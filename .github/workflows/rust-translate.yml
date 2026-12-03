@@ -161,8 +161,8 @@ jobs:
           V="$PWD/upstream/${{ inputs.version }}"
           CLI="$V/packages/cli/src/index.ts"
           test -f "$CLI"
-          rust-anything app record "$V" -- bun "$CLI" || true
-          rust-anything app record --http --port 4099 "$V" -- \
+          rust-anything app record "$V" -- bun "$CLI" --version || true
+          rust-anything app record --http "$V" -- \
             bun "$CLI" serve --port '{port}' || true
           rust-anything app front-door "$V" || true
 

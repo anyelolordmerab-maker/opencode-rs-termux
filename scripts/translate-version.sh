@@ -82,9 +82,9 @@ echo "== rust-anything map"
 
 if [ "$BOOTSTRAP" = "1" ]; then
   echo "== rust-anything app record (CLI)"
-  "$RA" app record "$UPSTREAM" -- bun "$CLI_ENTRY" || true
+  "$RA" app record "$UPSTREAM" -- bun "$CLI_ENTRY" --version || true
   echo "== rust-anything app record (HTTP)"
-  "$RA" app record --http --port 4099 "$UPSTREAM" -- \
+  "$RA" app record --http "$UPSTREAM" -- \
     bun "$CLI_ENTRY" serve --port '{port}' || true
   echo "== rust-anything app front-door"
   "$RA" app front-door "$UPSTREAM" --json > "$REPORTS/front-door.json" || true
@@ -146,8 +146,8 @@ Use absolute paths: \`rust-anything\` changes directory, so a relative
 \`\`\`
 ROOT="\$(pwd)"
 CLI="\$ROOT/upstream/$VERSION/packages/cli/src/index.ts"
-rust-anything app record "\$ROOT/upstream/$VERSION" -- bun "\$CLI"
-rust-anything app record --http --port 4099 "\$ROOT/upstream/$VERSION" -- \\
+rust-anything app record "\$ROOT/upstream/$VERSION" -- bun "\$CLI" --version
+rust-anything app record --http "\$ROOT/upstream/$VERSION" -- \\
   bun "\$CLI" serve --port '{port}'
 rust-anything app front-door "\$ROOT/upstream/$VERSION"
 \`\`\`
