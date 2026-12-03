@@ -147,6 +147,10 @@ jobs:
           set -euo pipefail
           cd "upstream/${{ inputs.version }}"
           bun install --frozen-lockfile || bun install
+          # The 2.4.x TUI imports react/jsx-dev-runtime; make sure workspace
+          # packages are linked even when the root install skips optional peers.
+          (cd packages/tui && bun install) || true
+          (cd packages/cli && bun install) || true
 
       - name: Record CLI and HTTP cases
         run: |

@@ -57,8 +57,12 @@ else
 fi
 
 echo "== contract"
-python3 "$ROOT/scripts/contract-extract.py" "$UPSTREAM" \
-  --version "$VERSION" --prefer openapi -o "$CONTRACT"
+if ! python3 "$ROOT/scripts/contract-extract.py" "$UPSTREAM" \
+  --version "$VERSION" --prefer openapi -o "$CONTRACT"; then
+  echo "OpenAPI not found; falling back to auto detection" >&2
+  python3 "$ROOT/scripts/contract-extract.py" "$UPSTREAM" \
+    --version "$VERSION" --prefer auto -o "$CONTRACT"
+fi
 
 echo "== freeze lock"
 "$ROOT/scripts/freeze-version.sh" "$VERSION" --no-clone \

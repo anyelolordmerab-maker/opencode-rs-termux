@@ -193,6 +193,21 @@ python3 scripts/termux-test-tui.py
 - [ ] Smoke en Termux: `--version`, `serve`, API, TUI.
 - [ ] Release `.tar.zst` + `.sha256`; no reemplazar la release anterior.
 
+## 8.1 Prueba real con 2.4.4 (sin adoptarla)
+
+El 2026-12-03 se corrió el workflow con `version=2.4.4`, `base=2.4.3`,
+`execute=false`, `publish=false`. Resultado:
+
+- contrato 2.4.4: **201 operaciones (116 core, 85 experimentales)**;
+- frente a 2.4.3: **+6 experimentales, 0 cambios en core**;
+- se generaron `contracts/2.4.4.json`, `versions/2.4.4.lock.json`,
+  `reports/translation/2.4.4/PLAN.md` y el artefacto `translation-2.4.4`.
+
+Esto demuestra que el pipeline detecta una versión posterior y produce el plan
+sin tocar el objetivo congelado 2.4.3. El registro HTTP falló por una dependencia
+de `packages/tui` (`react/jsx-dev-runtime`); el workflow ya instala las
+dependencias de `packages/tui` y `packages/cli` para la próxima corrida.
+
 ## 9. Automatización
 
 - `scripts/translate-version.sh <version>`: clona, extrae contrato, diff,
