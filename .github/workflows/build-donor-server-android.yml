@@ -1,0 +1,124 @@
+name: build-donor-server-android
+
+# Builds the pinned Eternal130/OpenCode-Rust server as a native aarch64-bionic
+# ELF.  This is the first Rust donor binary; the CLI/TUI are added after the
+# server passes the contract/replay gates.
+on:
+  workflow_dispatch:
+    inputs:
+      donor_ref:
+        description: "Eternal130 commit to build"
+        required: false
+        default: "cf5d0754c359660e43cc2036bed41fc8ced8066b"
+      publish:
+        description: "Create/update a GitHub release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUST_BACKTRACE: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust and Android target
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.99.0 --profile minimal --target aarch64-linux-android
+          rustup default 1.99.0
+          rustc -Vv
+          cargo -V
+
+      - name: Locate NDK
+        run: |
+          set -euo pipefail
+          NDK="${ANDROID_NDK_HOME:-}"
+          if [ -z "$NDK" ] || [ ! -d "$NDK" ]; then
+            NDK="$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          fi
+          test -x "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+          echo "NDK=$NDK" >> "$GITHUB_ENV"
+          echo "CC=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" >> "$GITHUB_ENV"
+          echo "CXX=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++" >> "$GITHUB_ENV"
+          echo "AR=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar" >> "$GITHUB_ENV"
+          echo "RANLIB=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib" >> "$GITHUB_ENV"
+          echo "STRIP=$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" >> "$GITHUB_ENV"
+
+      - name: Fetch pinned donor
+        env:
+          ETERNAL130_REF: ${{ inputs.donor_ref }}
+        run: |
+          set -euo pipefail
+          chmod +x scripts/fetch-eternal130.sh
+          scripts/fetch-eternal130.sh vendor/eternal130
+          git -C vendor/eternal130 rev-parse HEAD
+
+      - name: Configure cross compilation
+        run: |
+          set -euo pipefail
+          TARGET=aarch64-linux-android
+          {
+            echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$CC"
+            echo "CC_aarch64_linux_android=$CC"
+            echo "CXX_aarch64_linux_android=$CXX"
+            echo "AR_aarch64_linux_android=$AR"
+            echo "RANLIB_aarch64_linux_android=$RANLIB"
+            echo "CFLAGS_aarch64_linux_android=-O2 -fPIC"
+            echo "CXXFLAGS_aarch64_linux_android=-O2 -fPIC"
+          } >> "$GITHUB_ENV"
+
+      - name: Build oc-server
+        run: |
+          set -euo pipefail
+          cd vendor/eternal130
+          cargo build --release -p oc-server --bin oc-server --target aarch64-linux-android
+          file target/aarch64-linux-android/release/oc-server
+          "$STRIP" --strip-unneeded target/aarch64-linux-android/release/oc-server
+
+      - name: Package
+        id: package
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zstd
+          SHA="$(git -C vendor/eternal130 rev-parse --short=12 HEAD)"
+          mkdir -p dist
+          cp vendor/eternal130/target/aarch64-linux-android/release/oc-server \
+             dist/opencode-rs-server-android
+          tar -C dist -I 'zstd -19 -T0' -cf "dist/opencode-rs-server-android-${SHA}.tar.zst" \
+             opencode-rs-server-android
+          sha256sum "dist/opencode-rs-server-android-${SHA}.tar.zst" \
+             > "dist/opencode-rs-server-android-${SHA}.tar.zst.sha256"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opencode-rs-server-android-${{ steps.package.outputs.sha }}
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Publish release
+        if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SHA="${{ steps.package.outputs.sha }}"
+          TAG="rust-server-${SHA}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* \
+              --title "opencode Rust server (${SHA})" \
+              --notes "Native aarch64-bionic server built from Eternal130/OpenCode-Rust at ${SHA}. MIT; see THIRD_PARTY.md."
+          fi

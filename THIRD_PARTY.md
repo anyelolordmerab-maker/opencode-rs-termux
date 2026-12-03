@@ -10,6 +10,8 @@ projects. The pinned commits are the ones analyzed on 2026-12-03.
 - License: MIT
 - Copyright: Copyright (c) 2026 The opencode-rust contributors
 - Use: primary donor for the OpenCode v2.4.3 server core.
+- Fetch: `scripts/fetch-eternal130.sh` (pins the commit above; source is not
+  committed to keep this repository small).
 
 ## vakandi/opencode-rust
 
