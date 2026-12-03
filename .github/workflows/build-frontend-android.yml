@@ -60,6 +60,7 @@ jobs:
           cp -r recipes/opentui-sys vendor/opentui-sys
           curl -fsSL -o opentui-lib/opentui.h \
             "https://raw.githubusercontent.com/anomalyco/opentui/v0.9.9/packages/native/include/opentui.h"
+          cp opentui-lib/libopentui.android-arm64.a opentui-lib/libopentui.a
           ls -lh opentui-lib
           cd vendor/cli-rs/packages/cli-rs
           python3 - <<'PY'
