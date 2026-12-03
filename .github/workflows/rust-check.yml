@@ -36,8 +36,12 @@ jobs:
       - name: Check host (all crates, all targets)
         run: |
           cd vendor/eternal130
-          cargo check --workspace --all-targets --message-format=json > /tmp/check-host.json 2>/tmp/check-host.err || true
+          set +e
+          cargo check --workspace --all-targets --message-format=json > /tmp/check-host.json 2>/tmp/check-host.err
+          RC=$?
+          set -e
           python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/check-host.json || true
+          exit $RC
       - name: Upload host diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -71,8 +75,12 @@ jobs:
           export CC="$(find /usr/local/lib/android/sdk/ndk -name aarch64-linux-android24-clang | sort -V | tail -1)"
           export AR="$(dirname "$CC")/llvm-ar"
           cd vendor/eternal130
-          cargo check --workspace --all-targets --target aarch64-linux-android --message-format=json > /tmp/check-android.json 2>/tmp/check-android.err || true
+          set +e
+          cargo check --workspace --all-targets --target aarch64-linux-android --message-format=json > /tmp/check-android.json 2>/tmp/check-android.err
+          RC=$?
+          set -e
           python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/check-android.json || true
+          exit $RC
       - name: Upload Android diagnostics
         if: always()
         uses: actions/upload-artifact@v4

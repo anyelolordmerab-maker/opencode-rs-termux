@@ -805,7 +805,7 @@ index c42484b..13f8025 100644
  
 diff --git a/crates/oc-server/src/handlers/space.rs b/crates/oc-server/src/handlers/space.rs
 new file mode 100644
-index 0000000..c3b6a71
+index 0000000..4db85a2
 --- /dev/null
 +++ b/crates/oc-server/src/handlers/space.rs
 @@ -0,0 +1,435 @@
@@ -1062,7 +1062,7 @@ index 0000000..c3b6a71
 +                    "cursor": encode_cursor(&Cursor {
 +                        epoch: epoch.clone(),
 +                        revision: state.revision,
-+                        offset: 0,
++                        after: None,
 +                        space: name.clone(),
 +                        snapshot: false,
 +                    }),
