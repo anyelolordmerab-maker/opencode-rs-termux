@@ -1,5 +1,5 @@
 diff --git a/Cargo.toml b/Cargo.toml
-index 8e0f1bd..fc3cfbf 100644
+index 7f976db..0eeac1b 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -9,6 +9,7 @@ members = [
@@ -20,13 +20,13 @@ index 8e0f1bd..fc3cfbf 100644
  oc-client = { path = "crates/oc-client" }
 diff --git a/crates/oc-js-plugin/Cargo.toml b/crates/oc-js-plugin/Cargo.toml
 new file mode 100644
-index 0000000..edb350b
+index 0000000..5f4dea7
 --- /dev/null
 +++ b/crates/oc-js-plugin/Cargo.toml
 @@ -0,0 +1,13 @@
 +[package]
 +name = "oc-js-plugin"
-+description = "pure-Rust embedded JS plugin ABI (pure-Rust Boa engine inside the ELF, no Bun)"
++description = "pure-Rust embedded JS plugin ABI (Boa engine inside the ELF, no Bun)"
 +version.workspace = true
 +edition.workspace = true
 +license.workspace = true
@@ -39,10 +39,10 @@ index 0000000..edb350b
 +serde_json = { workspace = true }
 diff --git a/crates/oc-js-plugin/src/lib.rs b/crates/oc-js-plugin/src/lib.rs
 new file mode 100644
-index 0000000..e12bff1
+index 0000000..a892630
 --- /dev/null
 +++ b/crates/oc-js-plugin/src/lib.rs
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,104 @@
 +//! Pure-Rust plugin ABI: runs JS/TS plugin sources inside the same ELF.
 +//!
 +//! The guest engine is Boa, a pure-Rust ECMAScript implementation, so there
@@ -82,20 +82,22 @@ index 0000000..e12bff1
 +impl JsPluginHost {
 +    #[must_use]
 +    pub fn new() -> Self {
-+        Self {
-+            plugins: Mutex::new(Vec::new()),
-+        }
++        Self { plugins: Mutex::new(Vec::new()) }
 +    }
 +
 +    /// Load a plugin source. Replaces a plugin with the same name.
 +    pub fn load(&self, name: &str, source: &str) -> Result<(), String> {
 +        let mut plugins = self.plugins.lock().map_err(|e| e.to_string())?;
 +        plugins.retain(|p| p.name != name);
-+        plugins.push(Plugin {
-+            name: name.to_owned(),
-+            source: source.to_owned(),
-+        });
++        plugins.push(Plugin { name: name.to_owned(), source: source.to_owned() });
 +        Ok(())
++    }
++
++    /// Remove a loaded plugin by name (idempotent).
++    pub fn remove(&self, name: &str) {
++        if let Ok(mut plugins) = self.plugins.lock() {
++            plugins.retain(|plugin| plugin.name != name);
++        }
 +    }
 +
 +    #[must_use]
@@ -109,15 +111,9 @@ index 0000000..e12bff1
 +    /// Evaluate all loaded plugins in a fresh context and dispatch one hook.
 +    /// A fresh context per call gives deterministic, isolated execution.
 +    pub fn dispatch(&self, hook: &str, args: &Json) -> Result<Json, String> {
-+        let plugins = self
-+            .plugins
-+            .lock()
-+            .map_err(|e| e.to_string())?
-+            .clone();
++        let plugins = self.plugins.lock().map_err(|e| e.to_string())?.clone();
 +        let mut context = Context::default();
-+        context
-+            .eval(Source::from_bytes(PRELUDE))
-+            .map_err(|e| e.to_string())?;
++        context.eval(Source::from_bytes(PRELUDE)).map_err(|e| e.to_string())?;
 +        for plugin in &plugins {
 +            context
 +                .eval(Source::from_bytes(plugin.source.as_str()))
@@ -129,13 +125,9 @@ index 0000000..e12bff1
 +            "(function () {{ var h = globalThis.__oc_hooks[{hook_json}]; \
 +             if (!h) return null; return h(JSON.parse({args_json})); }})()"
 +        );
-+        let value: JsValue = context
-+            .eval(Source::from_bytes(expression.as_bytes()))
-+            .map_err(|e| e.to_string())?;
-+        value
-+            .to_json(&mut context)
-+            .map(|out| out.unwrap_or(Json::Null))
-+            .map_err(|e| e.to_string())
++        let value: JsValue =
++            context.eval(Source::from_bytes(expression.as_bytes())).map_err(|e| e.to_string())?;
++        value.to_json(&mut context).map(|out| out.unwrap_or(Json::Null)).map_err(|e| e.to_string())
 +    }
 +}
 +
@@ -168,7 +160,7 @@ index c3f4b2a..a4ab6ea 100644
  serde = { workspace = true }
  serde_json = { workspace = true }
 diff --git a/crates/oc-plugin-host/src/lib.rs b/crates/oc-plugin-host/src/lib.rs
-index 689e98d..23ec736 100644
+index 689e98d..78f998f 100644
 --- a/crates/oc-plugin-host/src/lib.rs
 +++ b/crates/oc-plugin-host/src/lib.rs
 @@ -344,6 +344,8 @@ pub struct PluginHost {
@@ -216,7 +208,61 @@ index 689e98d..23ec736 100644
      /// Whether the subsystem is (or can be) live.
      #[must_use]
      pub fn enabled(&self) -> bool {
-@@ -1433,3 +1453,13 @@ mod tests {
+@@ -712,8 +732,17 @@ impl PluginHost {
+     /// existing generations are untouched. Errors degrade to `Err` —
+     /// the host keeps running.
+     pub fn add_entry(&self, entry: &std::path::Path) -> Result<(), String> {
+-        let Some(facade) = &self.facade else { return Err("plugin subsystem disabled".into()) };
+-        let Some(runtime) = &facade.runtime else { return Err("plugin host unavailable".into()) };
++        // Bun-free path: load the source into the embedded pure-Rust engine
++        // first, so plugins work even when the guest runtime is disabled.
++        if let Ok(source) = std::fs::read_to_string(entry) {
++            let id = entry
++                .file_stem()
++                .map(|stem| stem.to_string_lossy().into_owned())
++                .unwrap_or_else(|| entry.to_string_lossy().into_owned());
++            self.embedded.load(&id, &source)?;
++        }
++        let Some(facade) = &self.facade else { return Ok(()) };
++        let Some(runtime) = &facade.runtime else { return Ok(()) };
+         runtime.block_on(facade.shared.add_entry(entry));
+         Ok(())
+     }
+@@ -724,8 +753,13 @@ impl PluginHost {
+     /// id. Returns whether the entry was loaded (idempotent).
+     /// Errors degrade to `Err` — the host keeps running.
+     pub fn remove_entry(&self, entry: &std::path::Path) -> Result<bool, String> {
+-        let Some(facade) = &self.facade else { return Err("plugin subsystem disabled".into()) };
+-        let Some(runtime) = &facade.runtime else { return Err("plugin host unavailable".into()) };
++        let id = entry
++            .file_stem()
++            .map(|stem| stem.to_string_lossy().into_owned())
++            .unwrap_or_else(|| entry.to_string_lossy().into_owned());
++        self.embedded.remove(&id);
++        let Some(facade) = &self.facade else { return Ok(true) };
++        let Some(runtime) = &facade.runtime else { return Ok(true) };
+         Ok(runtime.block_on(facade.shared.remove_entry(entry)))
+     }
+ 
+@@ -941,6 +975,17 @@ impl PluginHost {
+         name: &str,
+         event: Value,
+     ) -> Result<Value, String> {
++        // Bun-free path first: a matching embedded hook answers without
++        // spawning any subprocess. `null` means "not handled", so the guest
++        // bridge keeps its chance.
++        let hook = format!("{domain}.{name}");
++        for key in [format!("{plugin_id}:{hook}"), hook.clone()] {
++            if let Ok(value) = self.invoke_embedded(&key, &event) {
++                if !value.is_null() {
++                    return Ok(value);
++                }
++            }
++        }
+         let Some(facade) = &self.facade else {
+             return Err("plugin subsystem disabled".into());
+         };
+@@ -1433,3 +1478,13 @@ mod tests {
          assert!(a.file_name().expect("name").to_string_lossy().contains("oc-plugin-host"));
      }
  }
