@@ -1,0 +1,324 @@
+{
+  "summary": {
+    "contract_operations": 190,
+    "contract_core": 115,
+    "contract_experimental": 75,
+    "eternal_operations": 142,
+    "eternal_covered": 138,
+    "eternal_missing": 52,
+    "eternal_missing_core": 4,
+    "eternal_missing_experimental": 48,
+    "eternal_extra": 4,
+    "core_coverage_pct": 96.5,
+    "experimental_coverage_pct": 36.0,
+    "total_coverage_pct": 72.6,
+    "eternal_git": "cf5d0754c359660e43cc2036bed41fc8ced8066b",
+    "vakandi_git": "f42f20151f8eccefe4d2ea92f55955b7ee9e3ff1",
+    "chris_git": "618c4b920c52af19231ce93ec5259afc2f40185a"
+  },
+  "stats": {
+    "eternal": {
+      "rust_files": 1169,
+      "rust_bytes": 32007618,
+      "crates": [
+        "oc-ai",
+        "oc-cli",
+        "oc-client",
+        "oc-core",
+        "oc-http",
+        "oc-plugin-host",
+        "oc-pty",
+        "oc-schema",
+        "oc-server",
+        "oc-syntax",
+        "oc-theme",
+        "oc-tui",
+        "oc-tui-core",
+        "oc-util"
+      ]
+    },
+    "vakandi": {
+      "rust_files": 246,
+      "rust_bytes": 3385678,
+      "crates": [
+        "opencode-agent",
+        "opencode-cli",
+        "opencode-command",
+        "opencode-config",
+        "opencode-core",
+        "opencode-grep",
+        "opencode-lsp",
+        "opencode-mcp",
+        "opencode-paths",
+        "opencode-permission",
+        "opencode-plugin",
+        "opencode-provider",
+        "opencode-server",
+        "opencode-session",
+        "opencode-storage",
+        "opencode-tool",
+        "opencode-tui",
+        "opencode-types",
+        "opencode-util",
+        "opencode-watcher"
+      ]
+    },
+    "chris": {
+      "rust_files": 208,
+      "rust_bytes": 2974801,
+      "crates": [
+        "opencode-agent",
+        "opencode-cli",
+        "opencode-command",
+        "opencode-config",
+        "opencode-core",
+        "opencode-grep",
+        "opencode-lsp",
+        "opencode-mcp",
+        "opencode-permission",
+        "opencode-plugin",
+        "opencode-provider",
+        "opencode-server",
+        "opencode-session",
+        "opencode-storage",
+        "opencode-tool",
+        "opencode-tui",
+        "opencode-types",
+        "opencode-util",
+        "opencode-watcher"
+      ]
+    }
+  },
+  "missing_core": [
+    [
+      "GET",
+      "/api/plugin/gui"
+    ],
+    [
+      "PATCH",
+      "/api/permission/saved/{}"
+    ],
+    [
+      "POST",
+      "/api/debug/heap-dump"
+    ],
+    [
+      "POST",
+      "/api/integration/{}/connect/external"
+    ]
+  ],
+  "missing_experimental": [
+    [
+      "DELETE",
+      "/api/experimental/artifacts/{}"
+    ],
+    [
+      "DELETE",
+      "/api/experimental/automation/{}"
+    ],
+    [
+      "DELETE",
+      "/api/experimental/fs/watch"
+    ],
+    [
+      "DELETE",
+      "/api/experimental/machine/{}"
+    ],
+    [
+      "DELETE",
+      "/api/experimental/push/device/{}"
+    ],
+    [
+      "DELETE",
+      "/api/experimental/push/device/{}/session/{}"
+    ],
+    [
+      "DELETE",
+      "/api/experimental/push/session/{}"
+    ],
+    [
+      "GET",
+      "/api/experimental/artifacts"
+    ],
+    [
+      "GET",
+      "/api/experimental/artifacts/providers"
+    ],
+    [
+      "GET",
+      "/api/experimental/artifacts/{}"
+    ],
+    [
+      "GET",
+      "/api/experimental/artifacts/{}/view/{}"
+    ],
+    [
+      "GET",
+      "/api/experimental/automation"
+    ],
+    [
+      "GET",
+      "/api/experimental/automation/{}"
+    ],
+    [
+      "GET",
+      "/api/experimental/blob/{}"
+    ],
+    [
+      "GET",
+      "/api/experimental/browser/tunnel"
+    ],
+    [
+      "GET",
+      "/api/experimental/flag"
+    ],
+    [
+      "GET",
+      "/api/experimental/generate/video/{}"
+    ],
+    [
+      "GET",
+      "/api/experimental/job"
+    ],
+    [
+      "GET",
+      "/api/experimental/machine"
+    ],
+    [
+      "GET",
+      "/api/experimental/media/{}"
+    ],
+    [
+      "GET",
+      "/api/experimental/push"
+    ],
+    [
+      "GET",
+      "/api/experimental/skill/{}/file/{}"
+    ],
+    [
+      "GET",
+      "/api/experimental/usage/limits"
+    ],
+    [
+      "GET",
+      "/api/experimental/voice/models"
+    ],
+    [
+      "PATCH",
+      "/api/experimental/artifacts/{}"
+    ],
+    [
+      "PATCH",
+      "/api/experimental/push/device/{}"
+    ],
+    [
+      "POST",
+      "/api/experimental/artifacts"
+    ],
+    [
+      "POST",
+      "/api/experimental/automation"
+    ],
+    [
+      "POST",
+      "/api/experimental/automation/{}/pause"
+    ],
+    [
+      "POST",
+      "/api/experimental/automation/{}/resume"
+    ],
+    [
+      "POST",
+      "/api/experimental/client-mcp/token"
+    ],
+    [
+      "POST",
+      "/api/experimental/fs/watch"
+    ],
+    [
+      "POST",
+      "/api/experimental/generate/decisions"
+    ],
+    [
+      "POST",
+      "/api/experimental/generate/image"
+    ],
+    [
+      "POST",
+      "/api/experimental/generate/text"
+    ],
+    [
+      "POST",
+      "/api/experimental/generate/video"
+    ],
+    [
+      "POST",
+      "/api/experimental/job/{}/cancel"
+    ],
+    [
+      "POST",
+      "/api/experimental/machine"
+    ],
+    [
+      "POST",
+      "/api/experimental/space/reset"
+    ],
+    [
+      "POST",
+      "/api/experimental/space/subscribe"
+    ],
+    [
+      "POST",
+      "/api/experimental/space/sync"
+    ],
+    [
+      "POST",
+      "/api/experimental/space/unsubscribe"
+    ],
+    [
+      "POST",
+      "/api/experimental/space/write"
+    ],
+    [
+      "POST",
+      "/api/experimental/voice/session"
+    ],
+    [
+      "PUT",
+      "/api/experimental/push/device/{}"
+    ],
+    [
+      "PUT",
+      "/api/experimental/push/device/{}/session/{}"
+    ],
+    [
+      "PUT",
+      "/api/experimental/push/session/{}"
+    ],
+    [
+      "PUT",
+      "/api/experimental/push/settings"
+    ]
+  ],
+  "eternal_extra": [
+    [
+      "GET",
+      "/api/experimental/persistent-pty/{}/connect"
+    ],
+    [
+      "GET",
+      "/api/pty/{}/connect"
+    ],
+    [
+      "POST",
+      "/api/experimental/generate"
+    ],
+    [
+      "POST",
+      "/api/plugin/install"
+    ]
+  ],
+  "vakandi_route_definitions": 106,
+  "chris_route_definitions": 106
+}
