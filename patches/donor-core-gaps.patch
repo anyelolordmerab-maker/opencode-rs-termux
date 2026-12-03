@@ -29,7 +29,7 @@ index 44b9d91..912d0ed 100644
      if token.is_empty() {
          return None;
 diff --git a/crates/oc-core/src/integration/mod.rs b/crates/oc-core/src/integration/mod.rs
-index 8729991..5c93835 100644
+index 8729991..82a4d63 100644
 --- a/crates/oc-core/src/integration/mod.rs
 +++ b/crates/oc-core/src/integration/mod.rs
 @@ -28,8 +28,8 @@ use std::sync::Arc;
@@ -43,7 +43,7 @@ index 8729991..5c93835 100644
  };
  
  pub use types::{
-@@ -610,6 +610,44 @@ impl IntegrationHost {
+@@ -610,6 +610,42 @@ impl IntegrationHost {
      /// status; notifies `integration.updated`. G-284① — an UNCHANGED
      /// status never re-notifies (ref `Equal.equals(statuses.get(key),
      /// input.status)` early return).
@@ -69,10 +69,8 @@ index 8729991..5c93835 100644
 +                "External method not found: {integration_id}/{method_id}"
 +            )));
 +        };
-+        if let Some(form) = form.as_deref() {
-+            if let Some(invalid) = validate_form(form, answer) {
-+                return Err(IntegrationError::Authorization(invalid));
-+            }
++        if let Some(invalid) = validate_form(&form, answer) {
++            return Err(IntegrationError::Authorization(invalid));
 +        }
 +        let value = CredentialValue::External(ExternalValue {
 +            method_id: method_id.to_owned(),
@@ -103,6 +101,20 @@ index ca4c931..02b55db 100644
              CredentialValue::OAuth(mut next) => {
                  if next.metadata.is_none() {
                      next.metadata = value.metadata;
+diff --git a/crates/oc-core/src/integration/tests.rs b/crates/oc-core/src/integration/tests.rs
+index 21e07a9..1645108 100644
+--- a/crates/oc-core/src/integration/tests.rs
++++ b/crates/oc-core/src/integration/tests.rs
+@@ -4333,6 +4333,9 @@ mod g445_credential_serde {
+                     assert_eq!(o.expires, 1);
+                 }
+                 CredentialValue::Key(k) => assert_eq!(k.key, "k"),
++                CredentialValue::External(external) => {
++                    assert_eq!(external.method_id, "m");
++                }
+             }
+         }
+     }
 diff --git a/crates/oc-core/src/integration/types.rs b/crates/oc-core/src/integration/types.rs
 index bc33262..a7256cd 100644
 --- a/crates/oc-core/src/integration/types.rs
@@ -183,6 +195,18 @@ index bc33262..a7256cd 100644
              _ => false,
          }
      }
+diff --git a/crates/oc-core/src/provider_catalog/azure_sync.rs b/crates/oc-core/src/provider_catalog/azure_sync.rs
+index 8c2c930..ad3c876 100644
+--- a/crates/oc-core/src/provider_catalog/azure_sync.rs
++++ b/crates/oc-core/src/provider_catalog/azure_sync.rs
+@@ -416,6 +416,7 @@ pub async fn resolve_azure_discovery_input(
+                     })
+                 }
+                 CredentialValue::OAuth(_) => None,
++                CredentialValue::External(_) => None,
+             }
+         }
+         // An env connection resolves to a key credential
 diff --git a/crates/oc-server/src/errors.rs b/crates/oc-server/src/errors.rs
 index c02ff60..d67f8cf 100644
 --- a/crates/oc-server/src/errors.rs
