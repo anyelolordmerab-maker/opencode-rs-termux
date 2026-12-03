@@ -44,17 +44,23 @@ Totales del tag: **7.445 TS/TSX**, **735 `.rs`**.
 
 ## 3. Lo que falta según el objetivo
 
-### Si “completo” = servidor + CLI + TUI
+### Si “completo” = servidor + CLI + TUI (estado 2026-12-03)
 
-- **Conducta real de 195 endpoints**: las rutas están cubiertas por parches, pero
-  50 experimentales son envelopes, no subsistemas reales.
-- **Integrar `packages/cli-rs` v2.4.3** en el ELF; hoy el binario usa CLI/TUI
-  v2.0.24 del donante.
-- **Delta semántico v2.0.24 → v2.4.3**: gzip, orden SSE, migraciones SQLite,
-  PTY en Bionic, MCP/OAuth/skills, Code Mode, adaptadores LLM.
-- **`codemode` (27 TS), `merman` (89 TS), `latex` (14 TS)**: prácticamente sin
-  equivalente Rust en la comunidad.
-- **`process-daemon`**: 39 `.rs` upstream; donante sólo `oc-pty` (4 `.rs`).
+- **195/195 rutas** en el servidor; de las 79 experimentales, **63 tienen
+  storage durable real** y **16 siguen devolviendo una respuesta genérica**
+  (lista exacta en `reports/MISSING-RUST.md`).
+- **Catálogo `models.dev` v2.4.3 portado**: esquema v2 (`type`, `capabilities`
+  anidadas, `cost.text`, overrides por contexto) y snapshot del tag 2.4.3
+  verificado por SHA-256.
+- **Plugin ABI sin Bun**: crate `oc-js-plugin` con motor **Boa** (JS puro Rust)
+  integrado en `oc-plugin-host`; falta la superficie SDK completa (manifiesto,
+  npm, tools, auth, permisos).
+- **CLI/TUI**: sigue siendo la base v2.0.24. Faltan los comandos `machine` y
+  `heap-dump` y el delta de rutas/paneles/keymaps de 2.4.3.
+- **`codemode` (27 TS), `merman` (89 TS), `latex` (14 TS)**: parciales.
+- **`process-daemon`**: 39 `.rs` upstream; donante sólo `oc-pty` (1.262 líneas).
+- **PTY, SQLite, SSE, MCP/OAuth, tools, LSP, snapshots y ACP**: conducta
+  parcial; se cierran con las suites de paridad.
 
 ### Si “completo” = todo el repositorio original
 
@@ -74,8 +80,8 @@ CLI+TUI+server, no GUI.
 ## 4. Conclusión
 
 Eternal130 cubre la **estructura** del backend y del cliente de terminal, con
-base v2.0.24. Ningún repo comunitario cubre el frontend web/desktop. Para decir
-“2.4.3 completo en Rust” hay que cerrar conducta, integrar `cli-rs`, portar
-`codemode`/`merman`/`latex`/plugin GUI y decidir si el frente web entra en
-alcance. El pipeline de versiones futuras existe, pero requiere una corrida
-real con `execute=true` y `app lift`.
+base v2.0.24. La brecha ya no es de rutas: es de **conducta y versión**. El
+trabajo pendiente está priorizado en `reports/MISSING-RUST.md`. El preflight
+`rust-check.yml` compila todo el workspace para host y Android en una pasada, y
+el harness `functional-parity-android.yml` ejecuta el ELF real bajo qemu contra
+el binario oficial 2.4.3. Ningún repo comunitario cubre el frontend web/desktop.

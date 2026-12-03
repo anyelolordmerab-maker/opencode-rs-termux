@@ -1,40 +1,64 @@
 # Experimental coverage — v2.4.3
 
-Route-level coverage of the 50 experimental operations is added by
-`crates/oc-server/src/handlers/experimental.rs` and merged in `handlers/mod.rs`
-through `patches/donor-experimental.patch`.
+Cobertura de las 79 operaciones experimentales. El código vive en
+`crates/oc-server/src/handlers/experimental.rs` y se integra en
+`handlers/mod.rs` mediante `patches/donor-experimental.patch`.
 
 ## Estado
 
-| Métrica | Antes | Después |
+| Métrica | Antes | Ahora (2026-12-03) |
 |---|---:|---:|
 | Operaciones totales en Rust | 145 / 195 | **195 / 195** |
 | Core | 116 / 116 | 116 / 116 |
-| experimental | 29 / 79 | **79 / 79** |
+| Experimentales con ruta Rust | 29 / 79 | **79 / 79** |
+| Experimentales con storage durable real | 0 | **63 / 79** |
+| Experimentales con respuesta genérica | 50 | **16 / 79** |
 
 ## Qué significa “coverage” aquí
 
 Todas las rutas, métodos, autenticación, resolución de `location` y formatos de
-envoltura son Rust nativo. No hay delegación a Bun/JS. Sin embargo, cuando el
-donante no tiene el subsistema (relay push, túnel de navegador, TTS, generación
-por modelo), el handler devuelve una respuesta estructurada con
-`operation`, `native: true` y `v: "2.4.3"` en vez de simular resultados
-inventados. Esto es una desviación explícita, no una omisión silenciosa.
+envoltura son Rust nativo. No hay delegación a Bun/JS.
+
+**63 operaciones tienen conducta real** con estado durable en
+`$XDG_DATA_HOME/opencode/experimental` (o `$HOME/.local/share/...`):
+
+- **Artifacts (8):** list/create/providers/get/update/delete/metadata/view.
+- **Blob (3):** create/get/delete.
+- **Automation (7):** create/list/get/delete/pause/resume.
+- **Space (3):** list/create/get/delete parcial (sin sync CRDT).
+- **Job (3):** list/get/cancel con estado persistido.
+- **Push (6):** settings, devices, alta/baja y upsert por sesión.
+- **Voice (3):** models, get, delete.
+- **Client MCP (3):** list/get/delete.
+- **FS watch (2):** create/delete.
+- **Media (1):** get por hash.
+- **Skill file (2):** get/put.
+- **Usage/flag (2):** envelopes exactos de 2.4.3.
+
+**16 siguen siendo respuesta genérica** (`{ operation, native: true,
+v: "2.4.3" }`) porque el motor no existe todavía: browser tunnel, client-mcp
+token, generate/decisions, generate/image, generate/text, generate/video,
+generate/video/:id, machine POST/link/delete, space reset/subscribe/sync/
+unsubscribe/write y voice/session.
+
+La lista priorizada y el criterio de salida están en
+`reports/MISSING-RUST.md`.
 
 ## Grupos
 
-- **Artifacts (7):** list/create/read/update/delete/providers/view.
-- **Automation (6):** create/list/get/delete/pause/resume.
-- **Generate (5):** text/image/video/summary/decisions (sin cues model backend
-  aún en el donante).
-- **Machine (4):** register/list/unregister/link.
-- **Push (9):** device/session CRUD y settings (sin relay push).
-- **Space (5):** reset/subscribe/sync/unsubscribe/write.
-- **FS (3):** watch/config/restore.
-- **Job (2):** list/cancel.
-- **Voice (2):** models/session (sin TTS).
-- **Otros (8):** blob, browser/tunnel, client-mcp + token, flag, media,
-  skill/file, usage/limits.
+- **Artifacts (8):** storage real; `view` devuelve contenido + ruta.
+- **Automation (7):** estado real; pause/resume cambian `status`.
+- **Generate (5):** genérico; falta backend de modelo.
+- **Machine (4):** GET devuelve 403 `ForbiddenError` como el oráculo con
+  machines deshabilitadas; el resto es genérico.
+- **Push (9):** settings/dispositivos reales; falta el relay.
+- **Space (5):** reset/subscribe/sync/unsubscribe/write genéricos; el CRUD
+  básico es real.
+- **FS (3):** watch create/delete real; falta el watcher nativo.
+- **Job (3):** estado real; falta el runner de trabajos.
+- **Voice (3):** models/get/delete reales; falta TTS y sesión de voz.
+- **Otros (8):** blob, client-mcp, flag, media, skill/file y usage/limits
+  reales; browser/tunnel y client-mcp/token genéricos.
 
 ## Repetir en una versión futura
 

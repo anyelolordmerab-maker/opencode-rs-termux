@@ -5,20 +5,22 @@ frente web ni escritorio, porque el usuario los usa en terminal.
 
 ## 1. Lo que SÍ se porta a Rust
 
-| Paquete original | Estado en el ELF | Acción pendiente |
+Estado detallado y orden de trabajo: `reports/MISSING-RUST.md`.
+
+| Paquete original | Estado en el ELF (2026-12-03) | Acción pendiente |
 |---|---|---|
-| `server` | Rutas 195/195; core real | Conducta real de experimentales |
-| `core` | `oc-core` 204 `.rs`, base v2.0.24 | Delta semántico v2.0.24 → v2.4.3 |
-| `ai` | `oc-ai` 111 `.rs` | Adaptadores/cassettes 2.4.3 |
-| `schema` + `protocol` | `oc-schema` 50 `.rs`, contrato 195 | — |
-| `cli` | `oc-cli` v2.0.24 | Integrar `packages/cli-rs` v2.4.3; fuente se obtiene con `scripts/fetch-cli-rs.sh 2.4.3` |
-| `tui` | `oc-tui` v2.0.24 | Integrar TUI de `cli-rs` v2.4.3 (mismo fetch) |
-| `plugin` / `plugins` | `oc-plugin-host`, sin Bun embebido | ABI Rust para plugins reales |
+| `server` | Rutas **195/195**; 63 experimentales con storage real y 16 genéricas | Sustituir las 16 genéricas y cerrar cuerpos/validación de las 116 core |
+| `core` | `oc-core` 175k líneas, base v2.0.24 | Delta semántico v2.0.24 → v2.4.3 |
+| `ai` | `oc-ai` 71k líneas; catálogo `models.dev` v2.4.3 portado | Adaptadores, streaming y coste 2.4.3 |
+| `schema` + `protocol` | `oc-schema` 9k líneas, contrato 195 | Campos v2 (`type`, `temperature`) ya portados |
+| `cli` | `oc-cli` v2.0.24 | Faltan `machine` y `heap-dump`; paridad de flags del resto |
+| `tui` | `oc-tui` 187k líneas, v2.0.24 | Delta de rutas/paneles/keymaps de 2.4.3 |
+| `plugin` / `plugins` | `oc-js-plugin` con **Boa** embebido, sin Bun | Superficie SDK: manifiesto, npm, `tool`/`auth`/`chat.params`, permisos |
 | `codemode` | Parcial: `oc-core/src/tool/codemode.rs` y seam en `EngineOptions` | Completar intérprete y catálogo |
-| `process-daemon` | `oc-pty` 4 `.rs` + PTY in-process | Paridad completa del daemon PTY |
+| `process-daemon` | `oc-pty` 1.262 líneas + PTY in-process | Protocolo del daemon, replay y reconexión |
 | `merman` / `latex` | Parcial: `oc-tui/.../markdown.rs` ya renderiza fences | Completar render y extensiones |
 | `data` / `util` / `client` / `theme` / `syntax` | Parcial | Cerrar deltas |
-| Subsistemas experimentales | Envelopes 200 | Storage real: artifacts, blob, automation, push, voice, machine, space, job, fs watch, usage, browser tunnel |
+| Subsistemas experimentales | Artifacts, blob, automation, machine, space, job, usage, flag, fs-watch, push, voice, client-mcp, media y skill-file con estado durable | Motores reales de push, voice/TTS, generate, browser tunnel, space sync y job runner |
 
 ## 2. Lo que NO se porta
 
