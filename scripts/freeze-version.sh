@@ -22,6 +22,7 @@ DONOR_REPO="${DONOR_REPO:-Eternal130/OpenCode-Rust}"
 DONOR_REF="${DONOR_REF:-cf5d0754c359660e43cc2036bed41fc8ced8066b}"
 UPSTREAM="$PWD/upstream/$VERSION"
 NO_CLONE=0
+FORCE=0
 ARTIFACT_RUN=""
 ARTIFACT_NAME=""
 ARTIFACT_BYTES=""
@@ -35,6 +36,7 @@ while [ $# -gt 0 ]; do
     --donor-ref) DONOR_REF="$2"; shift 2 ;;
     --upstream-dir) UPSTREAM="$2"; shift 2 ;;
     --no-clone) NO_CLONE=1; shift ;;
+    --force) FORCE=1; shift ;;
     --artifact-run) ARTIFACT_RUN="$2"; shift 2 ;;
     --artifact-name) ARTIFACT_NAME="$2"; shift 2 ;;
     --artifact-bytes) ARTIFACT_BYTES="$2"; shift 2 ;;
@@ -49,6 +51,12 @@ CONTRACT_REL="contracts/$VERSION.json"
 LOCK="$ROOT/versions/$VERSION.lock.json"
 LOCK_REL="versions/$VERSION.lock.json"
 mkdir -p "$ROOT/contracts" "$ROOT/versions"
+
+if [ -f "$LOCK" ] && [ "$FORCE" = "0" ]; then
+  echo "== already frozen: $LOCK_REL"
+  python3 "$ROOT/scripts/verify-freeze.py" "$VERSION"
+  exit 0
+fi
 
 if [ ! -d "$UPSTREAM/.git" ] && [ "$NO_CLONE" = "0" ]; then
   echo "== clone $REPO @ $REF"
@@ -70,8 +78,12 @@ COMMIT="$(git -C "$UPSTREAM" rev-parse HEAD)"
 echo "== upstream commit $COMMIT"
 
 echo "== contract"
-python3 "$ROOT/scripts/contract-extract.py" "$UPSTREAM" \
-  --version "$VERSION" --prefer openapi -o "$CONTRACT"
+if ! python3 "$ROOT/scripts/contract-extract.py" "$UPSTREAM" \
+  --version "$VERSION" --prefer openapi -o "$CONTRACT"; then
+  echo "OpenAPI not found; falling back to auto detection" >&2
+  python3 "$ROOT/scripts/contract-extract.py" "$UPSTREAM" \
+    --version "$VERSION" --prefer auto -o "$CONTRACT"
+fi
 CONTRACT_SHA="$(sha256sum "$CONTRACT" | awk '{print $1}')"
 read -r TOTAL CORE EXP < <(python3 - "$CONTRACT" <<'PY'
 import json, sys

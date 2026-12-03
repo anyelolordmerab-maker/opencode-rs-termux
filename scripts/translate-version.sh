@@ -56,17 +56,9 @@ else
   echo "== reuse $UPSTREAM"
 fi
 
-echo "== contract"
-if ! python3 "$ROOT/scripts/contract-extract.py" "$UPSTREAM" \
-  --version "$VERSION" --prefer openapi -o "$CONTRACT"; then
-  echo "OpenAPI not found; falling back to auto detection" >&2
-  python3 "$ROOT/scripts/contract-extract.py" "$UPSTREAM" \
-    --version "$VERSION" --prefer auto -o "$CONTRACT"
-fi
-
-echo "== freeze lock"
+echo "== freeze/verify contract"
 "$ROOT/scripts/freeze-version.sh" "$VERSION" --no-clone \
-  --upstream-dir "$UPSTREAM" --base "$BASE" || true
+  --upstream-dir "$UPSTREAM" --base "$BASE"
 python3 "$ROOT/scripts/verify-freeze.py" "$VERSION"
 
 if [ -f "$CLI_RS" ]; then
