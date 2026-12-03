@@ -151,6 +151,9 @@ jobs:
           # packages are linked even when the root install skips optional peers.
           (cd packages/tui && bun install) || true
           (cd packages/cli && bun install) || true
+          # Upstream 2.4.x imports react/jsx-dev-runtime from the TUI config
+          # while booting `serve`; install the peer without touching the lock.
+          bun add --no-save react react-dom || true
 
       - name: Record CLI and HTTP cases
         run: |
