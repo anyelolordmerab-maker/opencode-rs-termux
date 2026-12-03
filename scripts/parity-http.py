@@ -127,6 +127,8 @@ def contract_cases(path: str, mutating: bool) -> list[tuple[str, str]]:
         if case not in seen:
             seen.add(case)
             unique.append(case)
+    # Read-only first: mutation must not perturb the GET comparison.
+    unique.sort(key=lambda case: (case[0] != "GET", case[1]))
     return unique
 
 
