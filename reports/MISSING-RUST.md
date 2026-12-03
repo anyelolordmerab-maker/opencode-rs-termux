@@ -181,8 +181,8 @@ Faltan comandos de nivel superior que sí tiene 2.4.3:
 
 | Comando | Estado |
 |---|---|
-| `machine` | **ausente** |
-| `heap-dump` | **ausente** |
+| `machine` | **añadido** (`list`/`add`/`remove` contra `/api/experimental/machine`) |
+| `heap-dump` | **añadido** (`POST /api/debug/heap-dump`) |
 | `agents`, `config`, `login`, `logout`, `export`, `import`, `switch` | existen parcialmente; falta paridad de flags y salida |
 | `completion`, `serve`, `session`, `models`, `plugin`, `mcp`, `acp`, `api`, `debug`, `stats`, `mini`, `run`, `service`, `reload`, `pair`, `upgrade`, `uninstall` | presentes; falta delta de 2.4.3 |
 

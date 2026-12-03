@@ -1,3 +1,186 @@
+diff --git a/crates/oc-cli/src/cli.rs b/crates/oc-cli/src/cli.rs
+index 4e6561a..e8b2569 100644
+--- a/crates/oc-cli/src/cli.rs
++++ b/crates/oc-cli/src/cli.rs
+@@ -315,6 +315,16 @@ pub enum Commands {
+         #[command(subcommand)]
+         command: PluginCommands,
+     },
++    /// Manage remote machines
++    Machine {
++        #[command(subcommand)]
++        command: Option<MachineCommands>,
++    },
++    /// Write a heap dump of the running server
++    HeapDump {
++        /// Directory to write the dump into
++        directory: Option<String>,
++    },
+     /// List all available models
+     Models,
+     /// Show shareable usage statistics
+@@ -522,6 +532,27 @@ impl Cli {
+     }
+ }
+ 
++#[derive(Subcommand, Debug)]
++pub enum MachineCommands {
++    /// Register a machine with the running server
++    Add {
++        /// Machine name
++        name: String,
++        /// Machine URL
++        url: Option<String>,
++        /// Replace an existing machine with the same name
++        #[arg(long)]
++        replace: bool,
++    },
++    /// List registered machines
++    List,
++    /// Remove a machine by name
++    Remove {
++        /// Machine name
++        name: String,
++    },
++}
++
+ #[derive(Subcommand, Debug)]
+ pub enum DebugCommands {
+     /// List all agents
+diff --git a/crates/oc-cli/src/handlers/misc.rs b/crates/oc-cli/src/handlers/misc.rs
+index 067951b..68803d9 100644
+--- a/crates/oc-cli/src/handlers/misc.rs
++++ b/crates/oc-cli/src/handlers/misc.rs
+@@ -2,7 +2,7 @@
+ //! (Phase 10), acp/mini placeholders, models, reload, pair, and the
+ //! debug subcommands.
+ 
+-use crate::cli::{CompletionShell, DebugCommands, ServerParams};
++use crate::cli::{CompletionShell, DebugCommands, MachineCommands, ServerParams};
+ use crate::handlers::connect;
+ use crate::services::server_connection::{self, Mismatch};
+ use crate::util;
+@@ -952,3 +952,103 @@ mod tests {
+         }
+     }
+ }
++
++/// Raw JSON call against the resolved server, mirroring `opencode api`.
++async fn raw_call(
++    server: &ServerParams,
++    method: reqwest::Method,
++    path: &str,
++    body: Option<serde_json::Value>,
++) -> i32 {
++    let resolved = match connect(server, None).await {
++        Ok(resolved) => resolved,
++        Err(code) => return code,
++    };
++    let endpoint = &resolved.endpoint;
++    let mut url = reqwest::Url::parse(&endpoint.url).expect("valid endpoint url");
++    let (pathname, query) = path.split_once('?').unwrap_or((path, ""));
++    url.set_path(pathname);
++    url.set_query(if query.is_empty() { None } else { Some(query) });
++    let mut request = oc_http::client().request(method, url);
++    for (name, value) in endpoint.service_headers() {
++        request = request.header(name, value);
++    }
++    if let Some(body) = body {
++        request = request.json(&body);
++    }
++    let response = match request.send().await {
++        Ok(response) => response,
++        Err(error) => {
++            eprintln!("{}", util::error_message(&error.to_string()));
++            return 1;
++        }
++    };
++    let status = response.status();
++    let text = response.text().await.unwrap_or_default();
++    if !status.is_success() {
++        eprintln!("HTTP {status}");
++        if !text.is_empty() {
++            eprintln!("{text}");
++        }
++        return 1;
++    }
++    if text.is_empty() {
++        return 0;
++    }
++    match serde_json::from_str::<serde_json::Value>(&text) {
++        Ok(value) => println!("{}", serde_json::to_string_pretty(&value).expect("json serialize")),
++        Err(_) => println!("{text}"),
++    }
++    0
++}
++
++/// `opencode machine [add|list|remove]`.
++pub async fn machine(command: Option<&MachineCommands>, server: &ServerParams) -> i32 {
++    match command {
++        None | Some(MachineCommands::List) => {
++            raw_call(server, reqwest::Method::GET, "/api/experimental/machine", None).await
++        }
++        Some(MachineCommands::Add { name, url, replace }) => {
++            let body = serde_json::json!({
++                "name": name,
++                "url": url,
++                "replace": replace,
++            });
++            raw_call(server, reqwest::Method::POST, "/api/experimental/machine", Some(body)).await
++        }
++        Some(MachineCommands::Remove { name }) => {
++            let encoded = urlencode(name);
++            raw_call(
++                server,
++                reqwest::Method::DELETE,
++                &format!("/api/experimental/machine/{encoded}"),
++                None,
++            )
++            .await
++        }
++    }
++}
++
++fn urlencode(value: &str) -> String {
++    const HEX: &[u8; 16] = b"0123456789ABCDEF";
++    let mut out = String::with_capacity(value.len());
++    for byte in value.bytes() {
++        match byte {
++            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
++                out.push(byte as char);
++            }
++            _ => {
++                out.push('%');
++                out.push(HEX[(byte >> 4) as usize] as char);
++                out.push(HEX[(byte & 0xf) as usize] as char);
++            }
++        }
++    }
++    out
++}
++
++/// `opencode heap-dump [directory]`.
++pub async fn heap_dump(directory: Option<&str>, server: &ServerParams) -> i32 {
++    let body = serde_json::json!({ "directory": directory });
++    raw_call(server, reqwest::Method::POST, "/api/debug/heap-dump", Some(body)).await
++}
+diff --git a/crates/oc-cli/src/main.rs b/crates/oc-cli/src/main.rs
+index 6267292..fdd03d9 100644
+--- a/crates/oc-cli/src/main.rs
++++ b/crates/oc-cli/src/main.rs
+@@ -105,6 +105,12 @@ async fn dispatch(cli: Cli) -> i32 {
+         Some(Commands::Auth { command }) => handlers::auth::run(&command, &server).await,
+         Some(Commands::Mcp { command }) => handlers::mcp::run(&command, &server).await,
+         Some(Commands::Plugin { command }) => handlers::plugin::run(&command, &server).await,
++        Some(Commands::Machine { command }) => {
++            handlers::misc::machine(command.as_ref(), &server).await
++        }
++        Some(Commands::HeapDump { directory }) => {
++            handlers::misc::heap_dump(directory.as_deref(), &server).await
++        }
+         Some(Commands::Models) => handlers::misc::models(&server).await,
+         Some(Commands::Stats {
+             days,
 diff --git a/crates/oc-core/src/engine/resolver.rs b/crates/oc-core/src/engine/resolver.rs
 index 8effba8..fa4c1d3 100644
 --- a/crates/oc-core/src/engine/resolver.rs
