@@ -389,7 +389,7 @@ index 9dd1c91..93ff690 100644
      State(state): State<SharedState>,
      uri: Uri,
 diff --git a/crates/oc-server/src/handlers/misc.rs b/crates/oc-server/src/handlers/misc.rs
-index 04f9d06..a2b40fc 100644
+index 04f9d06..ffa0863 100644
 --- a/crates/oc-server/src/handlers/misc.rs
 +++ b/crates/oc-server/src/handlers/misc.rs
 @@ -3,9 +3,10 @@
@@ -412,7 +412,7 @@ index 04f9d06..a2b40fc 100644
          .route("/api/plugin/check", axum::routing::post(plugin_check))
          .route("/api/plugin/update", axum::routing::post(plugin_update))
          .route("/api/plugin/install", axum::routing::post(plugin_install))
-@@ -134,6 +136,33 @@ async fn migration_status(State(state): State<SharedState>) -> Result<Response,
+@@ -134,6 +136,30 @@ async fn migration_status(State(state): State<SharedState>) -> Result<Response,
  // Plugins
  // ---------------------------------------------------------------------------
  
@@ -431,9 +431,6 @@ index 04f9d06..a2b40fc 100644
 +) -> Result<Response, ApiError> {
 +    // G-97: pre-location resolution, same as /api/plugin.
 +    let location = resolve_location(&state, uri.query().unwrap_or_default(), &headers)?;
-+    if state.engine.config.plugin.is_none() {
-+        return Err(crate::errors::plugin_not_found(&query.id));
-+    }
 +    let Some(boot) = state.plugins.as_ref() else {
 +        return Err(crate::errors::plugin_not_found(&query.id));
 +    };
