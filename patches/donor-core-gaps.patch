@@ -207,6 +207,19 @@ index 8c2c930..ad3c876 100644
              }
          }
          // An env connection resolves to a key credential
+diff --git a/crates/oc-server/Cargo.toml b/crates/oc-server/Cargo.toml
+index bde5a91..815ac47 100644
+--- a/crates/oc-server/Cargo.toml
++++ b/crates/oc-server/Cargo.toml
+@@ -47,6 +47,8 @@ tower = "0.5"
+ tower-http = { version = "0.6", features = ["cors", "compression-gzip", "compression-br", "set-header"] }
+ hmac = "0.12"
+ sha2 = "0.10"
++# v2.4.3 PATCH permission.saved.update needs rusqlite in normal deps.
++rusqlite = { version = "0.32", features = ["bundled"] }
+ rand = "0.8"
+ base64 = "0.22"
+ uuid = { version = "1", features = ["v4"] }
 diff --git a/crates/oc-server/src/errors.rs b/crates/oc-server/src/errors.rs
 index c02ff60..d67f8cf 100644
 --- a/crates/oc-server/src/errors.rs
@@ -312,7 +325,7 @@ index 40e39cb..241cf0b 100644
  async fn integration_connect_key(
      State(state): State<SharedState>,
 diff --git a/crates/oc-server/src/handlers/location.rs b/crates/oc-server/src/handlers/location.rs
-index 9dd1c91..93ff690 100644
+index 9dd1c91..dcd07d6 100644
 --- a/crates/oc-server/src/handlers/location.rs
 +++ b/crates/oc-server/src/handlers/location.rs
 @@ -4,9 +4,10 @@
@@ -375,7 +388,7 @@ index 9dd1c91..93ff690 100644
 +    let _ = query.global; // accepted for wire compatibility; dumps are per-user.
 +    if let Err(error) = std::fs::create_dir_all(&directory) {
 +        crate::errors::debug_cause("debug:heap_dump:mkdir", &error);
-+        return Err(ApiError::unknown("debug-heap-dump"));
++        return Err(ApiError::unknown());
 +    }
 +    let pid = std::process::id();
 +    let stamp = std::time::SystemTime::now()
@@ -393,12 +406,12 @@ index 9dd1c91..93ff690 100644
 +        Ok(bytes) => {
 +            if let Err(error) = std::fs::write(&path, bytes) {
 +                crate::errors::debug_cause("debug:heap_dump:write", &error);
-+                return Err(ApiError::unknown("debug-heap-dump"));
++                return Err(ApiError::unknown());
 +            }
 +        }
 +        Err(error) => {
 +            crate::errors::debug_cause("debug:heap_dump:encode", &error);
-+            return Err(ApiError::unknown("debug-heap-dump"));
++            return Err(ApiError::unknown());
 +        }
 +    }
 +    Ok(axum::Json(json!({
@@ -468,7 +481,7 @@ index 04f9d06..ffa0863 100644
      State(state): State<SharedState>,
      uri: Uri,
 diff --git a/crates/oc-server/src/handlers/permission.rs b/crates/oc-server/src/handlers/permission.rs
-index 333480c..a795243 100644
+index 333480c..ac3046a 100644
 --- a/crates/oc-server/src/handlers/permission.rs
 +++ b/crates/oc-server/src/handlers/permission.rs
 @@ -7,6 +7,8 @@ use axum::http::{HeaderMap, Uri};
@@ -489,15 +502,6 @@ index 333480c..a795243 100644
          .route("/api/session/:sessionID/permission", axum::routing::get(session_list))
          .route("/api/session/:sessionID/permission", axum::routing::post(session_create))
          .route("/api/session/:sessionID/permission/:requestID", axum::routing::get(session_get))
-@@ -128,7 +130,7 @@ async fn saved_list(
-         .await
-         .map_err(|error| {
-             crate::errors::debug_cause("permission:unknown_ref", &error);
--            ApiError::unknown_ref()
-+            ApiError::unknown_with_ref()
-         })?;
-     let data: Vec<Value> = rows
-         .into_iter()
 @@ -145,6 +147,97 @@ async fn saved_list(
      Ok(json_data(Value::Array(data)))
  }
@@ -573,7 +577,7 @@ index 333480c..a795243 100644
 +        .await
 +        .map_err(|error| {
 +            crate::errors::debug_cause("permission:update_ref", &error);
-+            ApiError::unknown_with_ref()
++            ApiError::unknown_ref()
 +        })?;
 +    match outcome {
 +        SavedUpdate::NotFound => Err(crate::errors::permission_saved_not_found(id)),
@@ -596,33 +600,6 @@ index 333480c..a795243 100644
  async fn saved_remove(
      State(state): State<SharedState>,
      Path(id): Path<String>,
-@@ -161,7 +254,7 @@ async fn saved_remove(
-     .await
-     .map_err(|error| {
-         crate::errors::debug_cause("permission:unknown_ref", &error);
--        ApiError::unknown_ref()
-+        ApiError::unknown_with_ref()
-     })?;
-     Ok(no_content())
- }
-@@ -208,7 +301,7 @@ async fn session_create(
-     };
-     let result = services.permission.ask(input).await.map_err(|error| {
-         crate::errors::debug_cause("permission:unknown_ref", &error);
--        ApiError::unknown_ref()
-+        ApiError::unknown_with_ref()
-     })?;
-     Ok(json_data(json!({
-         "id": result.id.as_str(),
-@@ -278,7 +371,7 @@ async fn session_reply(
-             // G-114: a failed saved-grant write surfaces as a server error,
-             // never a silent success.
-             crate::errors::debug_cause("permission:saved_grant_store", &error);
--            ApiError::unknown_ref()
-+            ApiError::unknown_with_ref()
-         }
-     })?;
-     Ok(no_content())
 diff --git a/crates/oc-server/src/plugins.rs b/crates/oc-server/src/plugins.rs
 index fc1f059..45d80ac 100644
 --- a/crates/oc-server/src/plugins.rs
