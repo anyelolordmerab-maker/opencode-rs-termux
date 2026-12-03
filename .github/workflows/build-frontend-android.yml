@@ -71,7 +71,7 @@ jobs:
       - name: Build opencode-native for bionic
         run: |
           set -euo pipefail
-          cd vendor/cli-rs
+          cd vendor/cli-rs/packages/cli-rs
           set +e
           cargo build -p opencode-cli --bin opencode-native --release \
             --target aarch64-linux-android --message-format=json \
@@ -85,7 +85,7 @@ jobs:
         if: success()
         run: |
           set -euo pipefail
-          BIN=vendor/cli-rs/target/aarch64-linux-android/release/opencode-native
+          BIN=vendor/cli-rs/packages/cli-rs/target/aarch64-linux-android/release/opencode-native
           test -x "$BIN"
           file "$BIN"
           readelf -h "$BIN" | grep -E 'Class|Machine|Type'
@@ -99,8 +99,8 @@ jobs:
         with:
           name: opencode-native-android-${{ inputs.cli_ref }}
           path: |
-            vendor/cli-rs/target/aarch64-linux-android/release/opencode-native
-            vendor/cli-rs/target/aarch64-linux-android/release/opencode-native.sha256
+            vendor/cli-rs/packages/cli-rs/target/aarch64-linux-android/release/opencode-native
+            vendor/cli-rs/packages/cli-rs/target/aarch64-linux-android/release/opencode-native.sha256
             /tmp/frontend.summary
             /tmp/frontend.err
           if-no-files-found: warn
