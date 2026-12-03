@@ -1,0 +1,14 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 8e0f1bd..7f976db 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -143,5 +143,7 @@ missing_errors_doc = "allow"
+ missing_panics_doc = "allow"
+ 
+ [profile.release]
+-lto = "thin"
+-strip = "symbols"
++lto = "fat"
++codegen-units = 1
++opt-level = "z"
++strip = true

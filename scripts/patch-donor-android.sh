@@ -50,3 +50,16 @@ if [ -f "$EXP_PATCH" ]; then
     exit 1
   fi
 fi
+
+SIZE_PATCH="$ROOT/patches/donor-size-opt.patch"
+if [ -f "$SIZE_PATCH" ]; then
+  echo "applying size/RAM optimization patch"
+  if git -C "$DONOR" apply --check "$SIZE_PATCH" 2>/dev/null; then
+    git -C "$DONOR" apply "$SIZE_PATCH"
+  elif git -C "$DONOR" apply --reverse --check "$SIZE_PATCH" 2>/dev/null; then
+    echo "size patch already applied"
+  else
+    echo "size patch does not apply to $DONOR" >&2
+    exit 1
+  fi
+fi

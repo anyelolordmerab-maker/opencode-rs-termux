@@ -481,7 +481,7 @@ index 04f9d06..ffa0863 100644
      State(state): State<SharedState>,
      uri: Uri,
 diff --git a/crates/oc-server/src/handlers/permission.rs b/crates/oc-server/src/handlers/permission.rs
-index 333480c..ac3046a 100644
+index 333480c..d38927e 100644
 --- a/crates/oc-server/src/handlers/permission.rs
 +++ b/crates/oc-server/src/handlers/permission.rs
 @@ -7,6 +7,8 @@ use axum::http::{HeaderMap, Uri};
@@ -528,7 +528,7 @@ index 333480c..ac3046a 100644
 +    let db = state.engine.db.clone();
 +    let lookup_id = id.clone();
 +    let outcome = db
-+        .transaction(move |tx| -> rusqlite::Result<SavedUpdate> {
++        .transaction(move |tx: &rusqlite::Connection| -> rusqlite::Result<SavedUpdate> {
 +            let current = tx
 +                .query_row(
 +                    "SELECT project_id, action, resource, time_created, time_updated \
