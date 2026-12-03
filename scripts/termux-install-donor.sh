@@ -26,6 +26,9 @@ export XDG_STATE_HOME="$DEST/state"
 export TMPDIR="$DEST/tmp"
 export OC_PTY_DAEMON=0
 export OPENCODE_DISABLE_AUTOUPDATE=1
+if [ -f "\${PREFIX:-/data/data/com.termux/files/usr}/etc/tls/cert.pem" ]; then
+  export SSL_CERT_FILE="\${SSL_CERT_FILE:-\${PREFIX:-/data/data/com.termux/files/usr}/etc/tls/cert.pem}"
+fi
 exec "$DEST/bin/opencode-rust" "\$@"
 EOF
 chmod +x "$DEST/bin/opencode-rust-wrapper"

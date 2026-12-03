@@ -1,0 +1,224 @@
+name: rust-translate
+
+# Reproducible, version-agnostic OpenCode -> Rust translation factory.
+# It uses upstream TypeScript as the norm and rust-anything for the per-unit
+# bridge/record/go/gate/wire/replay loop.  See rust/docs/REWRITE-PIPELINE.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Upstream version, e.g. 2.5.0"
+        required: true
+        default: "2.5.0"
+      base:
+        description: "Contract baseline"
+        required: true
+        default: "2.4.3"
+      ref:
+        description: "Git tag/ref (default v<version>)"
+        required: false
+        default: ""
+      execute:
+        description: "Run the port loop (uses Apinex models)"
+        type: boolean
+        default: false
+      max_units:
+        description: "Maximum hot units to port when execute=true"
+        required: false
+        default: "3"
+      units:
+        description: "Optional comma/newline-separated unit IDs; overrides hot-unit loop"
+        required: false
+        default: ""
+      workload:
+        description: "Workload command for rust-anything go"
+        required: false
+        default: "bun packages/opencode/src/index.ts --version"
+      publish:
+        description: "Commit contracts/reports back to main"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  APINEX_API_KEY: ${{ secrets.APINEX_API_KEY }}
+
+jobs:
+  translate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.99.1 --profile minimal
+          rustup default 1.99.1
+          rustc -Vv
+
+      - name: Cache cargo tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-${{ runner.os }}-rust-anything
+
+      - name: Install rust-anything
+        run: |
+          set -euo pipefail
+          if ! command -v rust-anything >/dev/null; then
+            cargo install rust-anything --locked
+          fi
+          rust-anything --version
+
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install OpenCode agent CLI
+        run: |
+          set -euo pipefail
+          npm install -g opencode-ai@2.4.3 || curl -fsSL https://opencode.ai/install | bash
+          export PATH="$HOME/.opencode/bin:$PATH"
+          opencode --version
+
+      - name: Write Apinex config (secret never printed)
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          key = os.environ["APINEX_API_KEY"]
+          models = {
+            "free/deepseek-v4.1-flash": {},
+            "free/deepseek-v4-flash-0731": {},
+            "free/deepseek-v4-pro-0813": {},
+            "free/glm-5.3": {},
+            "free/glm-5.3-flash": {},
+            "free/gpt-6-luna": {},
+            "free/qwen-3.8-max": {},
+            "free/minimax-m3.1-flash": {},
+            "free/gemini-4-hydrogen": {},
+          }
+          cfg = {
+            "$schema": "https://opencode.ai/config.json",
+            "providers": {
+              "apinex": {
+                "npm": "@ai-sdk/openai-compatible",
+                "name": "Apinex",
+                "options": {"baseURL": "https://apinex.ai/v1", "apiKey": key},
+                "models": models,
+              }
+            },
+          }
+          p = pathlib.Path.home() / ".config/opencode/opencode.json"
+          p.parent.mkdir(parents=True, exist_ok=True)
+          p.write_text(json.dumps(cfg, indent=2))
+          print("apinex config written")
+          PY
+
+      - name: Bootstrap contract and plan
+        env:
+          VERSION: ${{ inputs.version }}
+          BASE: ${{ inputs.base }}
+          REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          REF_ARG=()
+          [ -n "$REF" ] && REF_ARG=(--ref "$REF")
+          scripts/translate-version.sh "$VERSION" --base "$BASE" "${REF_ARG[@]}"
+
+      - name: Install upstream dependencies
+        run: |
+          set -euo pipefail
+          cd "upstream/${{ inputs.version }}"
+          bun install --frozen-lockfile || bun install
+
+      - name: Record CLI and HTTP cases
+        run: |
+          set -euo pipefail
+          V="upstream/${{ inputs.version }}"
+          rust-anything app record "$V" -- bun "$V/packages/opencode/src/index.ts" || true
+          rust-anything app record --http --port 4099 "$V" -- \
+            bun "$V/packages/opencode/src/index.ts" serve --port {port} || true
+          rust-anything app front-door "$V" || true
+
+      - name: Port units
+        if: ${{ inputs.execute }}
+        env:
+          VERSION: ${{ inputs.version }}
+          MAX_UNITS: ${{ inputs.max_units }}
+          UNITS: ${{ inputs.units }}
+          WORKLOAD: ${{ inputs.workload }}
+        run: |
+          set -euo pipefail
+          V="upstream/$VERSION"
+          mkdir -p "reports/translation/$VERSION/units"
+          if [ -n "$UNITS" ]; then
+            printf '%s\n' "$UNITS" | tr ',' '\n' | sed '/^$/d' > /tmp/units.txt
+          else
+            : > /tmp/units.txt
+          fi
+          if [ -s /tmp/units.txt ]; then
+            while IFS= read -r unit; do
+              echo "== unit $unit"
+              rust-anything go "$V" --function "$unit" \
+                --agent scripts/ci/apinex-agent.sh --lang ts \
+                --count 200 --rounds 3 -- $WORKLOAD \
+                | tee "reports/translation/$VERSION/units/$(echo "$unit" | tr '/:' '__').log" || true
+            done < /tmp/units.txt
+          else
+            for i in $(seq 1 "$MAX_UNITS"); do
+              echo "== hot unit $i"
+              rust-anything go "$V" --agent scripts/ci/apinex-agent.sh --lang ts \
+                --count 200 --rounds 3 -- $WORKLOAD \
+                | tee "reports/translation/$VERSION/units/hot-$i.log" || true
+            done
+          fi
+
+      - name: Server gates
+        if: ${{ inputs.execute }}
+        run: |
+          set -euo pipefail
+          V="upstream/${{ inputs.version }}"
+          rust-anything app replay "$V" --build "$V/rust/target/release/opencode" || true
+          rust-anything app shadow "$V" -- bun "$V/packages/opencode/src/index.ts" --version || true
+          rust-anything app drift  "$V" -- bun "$V/packages/opencode/src/index.ts" --version || true
+
+      - name: Collect reports
+        if: always()
+        run: |
+          set -euo pipefail
+          V="${{ inputs.version }}"
+          mkdir -p "reports/translation/$V"
+          cp "upstream/$V/rust/PORT_MAP.md" "reports/translation/$V/PORT_MAP.md" 2>/dev/null || true
+          cp "contracts/$V.json" "reports/translation/$V/contract.json" 2>/dev/null || true
+
+      - name: Commit plan and contract
+        if: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          git config user.name "opencode-rs-bot"
+          git config user.email "opencode-rs-bot@users.noreply.github.com"
+          git add contracts "reports/translation"
+          git commit -m "translation: plan v${{ inputs.version }}" || exit 0
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 5
+          done
+
+      - name: Upload translation artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: translation-${{ inputs.version }}
+          path: |
+            contracts/${{ inputs.version }}.json
+            reports/translation/${{ inputs.version }}
+            upstream/${{ inputs.version }}/rust
+          if-no-files-found: warn
