@@ -82,6 +82,14 @@ jobs:
             echo "CXXFLAGS_aarch64_linux_android=-O2 -fPIC"
           } >> "$GITHUB_ENV"
 
+      - name: Android pthread linker shim
+        run: |
+          set -euo pipefail
+          # NDK r27 has no separate libpthread; bionic folds it into libc.
+          mkdir -p "$PWD/android-libs"
+          printf 'INPUT(-lc)\n' > "$PWD/android-libs/libpthread.so"
+          echo "RUSTFLAGS=-C link-arg=-L$PWD/android-libs" >> "$GITHUB_ENV"
+
       - name: Build opencode-rust (CLI + TUI + server)
         run: |
           set -euo pipefail
