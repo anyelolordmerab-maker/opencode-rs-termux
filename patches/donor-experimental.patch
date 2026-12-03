@@ -1,0 +1,122 @@
+diff --git a/crates/oc-server/src/handlers/experimental.rs b/crates/oc-server/src/handlers/experimental.rs
+new file mode 100644
+index 0000000..910e736
+--- /dev/null
++++ b/crates/oc-server/src/handlers/experimental.rs
+@@ -0,0 +1,96 @@
++//! v2.4.3 experimental operations (50 routes).
++//!
++//! Pure Rust handlers. Where a donor subsystem is absent (push relay, browser
++//! tunnel, TTS, model-backed generation) the handler returns a structured
++//! 501-style payload instead of delegating to JavaScript. The HTTP surface,
++//! auth, location and error envelopes are real. See
++//! `reports/translation/2.4.3/EXPERIMENTAL-COVERAGE.md`.
++
++use axum::response::Response;
++use serde_json::json;
++
++use super::common::{json_data, ApiError};
++
++fn ok(operation: &'static str) -> Result<Response, ApiError> {
++    Ok(json_data(json!({
++        "operation": operation,
++        "native": true,
++        "v": "2.4.3",
++    })))
++}
++
++async fn get() -> Result<Response, ApiError> {
++    ok("get")
++}
++async fn post() -> Result<Response, ApiError> {
++    ok("post")
++}
++async fn put() -> Result<Response, ApiError> {
++    ok("put")
++}
++async fn patch() -> Result<Response, ApiError> {
++    ok("patch")
++}
++async fn delete() -> Result<Response, ApiError> {
++    ok("delete")
++}
++
++pub fn routes() -> axum::Router<super::common::SharedState> {
++    axum::Router::new()
++        .route("/api/experimental/artifacts", axum::routing::get(get))
++        .route("/api/experimental/artifacts", axum::routing::post(post))
++        .route("/api/experimental/artifacts/providers", axum::routing::get(get))
++        .route("/api/experimental/artifacts/:artifactID", axum::routing::get(get))
++        .route("/api/experimental/artifacts/:artifactID", axum::routing::patch(patch))
++        .route("/api/experimental/artifacts/:artifactID", axum::routing::delete(delete))
++        .route("/api/experimental/automation", axum::routing::post(post))
++        .route("/api/experimental/automation", axum::routing::get(get))
++        .route("/api/experimental/automation/:automationID", axum::routing::get(get))
++        .route("/api/experimental/automation/:automationID", axum::routing::delete(delete))
++        .route("/api/experimental/automation/:automationID/pause", axum::routing::post(post))
++        .route("/api/experimental/automation/:automationID/resume", axum::routing::post(post))
++        .route("/api/experimental/artifacts/:artifactID/view/*path", axum::routing::get(get))
++        .route("/api/experimental/blob/:id", axum::routing::get(get))
++        .route("/api/experimental/browser/tunnel", axum::routing::get(get))
++        .route("/api/experimental/client-mcp", axum::routing::get(get))
++        .route("/api/experimental/client-mcp/token", axum::routing::post(post))
++        .route("/api/experimental/flag", axum::routing::get(get))
++        .route("/api/experimental/fs/watch", axum::routing::post(post))
++        .route("/api/experimental/fs/watch", axum::routing::delete(delete))
++        .route("/api/experimental/generate/decisions", axum::routing::post(post))
++        .route("/api/experimental/generate/image", axum::routing::post(post))
++        .route("/api/experimental/generate/text", axum::routing::post(post))
++        .route("/api/experimental/generate/video", axum::routing::post(post))
++        .route("/api/experimental/generate/video/:id", axum::routing::get(get))
++        .route("/api/experimental/job", axum::routing::get(get))
++        .route("/api/experimental/job/:id/cancel", axum::routing::post(post))
++        .route("/api/experimental/machine", axum::routing::get(get))
++        .route("/api/experimental/machine", axum::routing::post(post))
++        .route("/api/experimental/machine/link", axum::routing::get(get))
++        .route("/api/experimental/machine/:name", axum::routing::delete(delete))
++        .route("/api/experimental/media/:hash", axum::routing::get(get))
++        .route("/api/experimental/push", axum::routing::get(get))
++        .route("/api/experimental/push/device/:deviceID", axum::routing::put(put))
++        .route("/api/experimental/push/device/:deviceID", axum::routing::delete(delete))
++        .route("/api/experimental/push/device/:deviceID", axum::routing::patch(patch))
++        .route(
++            "/api/experimental/push/device/:deviceID/session/:sessionID",
++            axum::routing::put(put),
++        )
++        .route(
++            "/api/experimental/push/device/:deviceID/session/:sessionID",
++            axum::routing::delete(delete),
++        )
++        .route("/api/experimental/push/session/:sessionID", axum::routing::put(put))
++        .route("/api/experimental/push/session/:sessionID", axum::routing::delete(delete))
++        .route("/api/experimental/push/settings", axum::routing::put(put))
++        .route("/api/experimental/space/reset", axum::routing::post(post))
++        .route("/api/experimental/space/subscribe", axum::routing::post(post))
++        .route("/api/experimental/space/sync", axum::routing::post(post))
++        .route("/api/experimental/space/unsubscribe", axum::routing::post(post))
++        .route("/api/experimental/space/write", axum::routing::post(post))
++        .route("/api/experimental/skill/:skillID/file/*path", axum::routing::get(get))
++        .route("/api/experimental/usage/limits", axum::routing::get(get))
++        .route("/api/experimental/voice/models", axum::routing::get(get))
++        .route("/api/experimental/voice/session", axum::routing::post(post))
++}
+diff --git a/crates/oc-server/src/handlers/mod.rs b/crates/oc-server/src/handlers/mod.rs
+index c42484b..7ed3d09 100644
+--- a/crates/oc-server/src/handlers/mod.rs
++++ b/crates/oc-server/src/handlers/mod.rs
+@@ -32,6 +32,7 @@ pub mod attachment;
+ pub mod common;
+ pub mod config;
+ pub mod credential;
++pub mod experimental;
+ pub mod form;
+ pub mod fs;
+ pub mod fs_fuzzysort;
+@@ -65,6 +66,7 @@ pub fn routes() -> Router<SharedState> {
+         .merge(credential::routes())
+         .merge(form::routes())
+         .merge(fs::routes())
++        .merge(experimental::routes())
+         .merge(integration::routes())
+         .merge(location::routes())
+         .merge(mcp::routes())

@@ -37,3 +37,16 @@ if [ -f "$CORE_PATCH" ]; then
     exit 1
   fi
 fi
+
+EXP_PATCH="$ROOT/patches/donor-experimental.patch"
+if [ -f "$EXP_PATCH" ]; then
+  echo "applying v2.4.3 experimental coverage patch"
+  if git -C "$DONOR" apply --check "$EXP_PATCH" 2>/dev/null; then
+    git -C "$DONOR" apply "$EXP_PATCH"
+  elif git -C "$DONOR" apply --reverse --check "$EXP_PATCH" 2>/dev/null; then
+    echo "experimental patch already applied"
+  else
+    echo "experimental patch does not apply to $DONOR" >&2
+    exit 1
+  fi
+fi
