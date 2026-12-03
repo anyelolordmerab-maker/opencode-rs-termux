@@ -11,6 +11,22 @@ Objetivo: un único ELF aarch64-bionic con CLI + TUI + servidor en Rust, sin Bun
 - Pendientes de port: **4418**
 - Endpoints del contrato Rust (`opencode-api`): **190**
 
+## Donante comunitario (2026-12-03)
+
+`Eternal130/OpenCode-Rust` (MIT) es el donante principal del servidor:
+
+- Cobertura contra este contrato: **138/190 endpoints (72,6 %)**
+- Cobertura core: **111/115 (96,5 %)**
+- Faltan 4 core: `GET /api/plugin/gui`, `PATCH /api/permission/saved/{id}`,
+  `POST /api/debug/heap-dump`, `POST /api/integration/{id}/connect/external`
+- Faltan 48 experimentales (push, artifacts, automation, generate, space, machine, etc.)
+- `vakandi/opencode-rust` y `ChrisFeldmeier/OpenCodeRust` usan la API legacy
+  `/session`; sirven para arquitectura/session/storage/MCP/LSP/tests, no como
+  router drop-in.
+- Informe: `reports/COMMUNITY-RUST-COVERAGE.md`
+- Plan: `rust/docs/COMMUNITY-RUST-INTEGRATION.md`
+- Workflow: `.github/workflows/compare-community-rust.yml`
+
 ## Resumen por ola
 
 | Ola | Nombre | Funciones | Cubiertas | Pendientes | Gate |
