@@ -1,0 +1,49 @@
+name: Compare community Rust servers
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "rust/crates/server/src/endpoints.rs"
+      - "scripts/compare-community-rust.py"
+      - ".github/workflows/compare-community-rust.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compare-community-rust
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout opencode-rs-termux
+        uses: actions/checkout@v4
+
+      - name: Clone community donors
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/community
+          mkdir -p /tmp/community
+          git clone --depth 1 https://github.com/Eternal130/OpenCode-Rust.git /tmp/community/eternal
+          git clone --depth 1 https://github.com/vakandi/opencode-rust.git /tmp/community/vakandi
+          git clone --depth 1 https://github.com/ChrisFeldmeier/OpenCodeRust.git /tmp/community/chris
+
+      - name: Compare endpoint coverage
+        env:
+          COMMUNITY: /tmp/community
+        run: python3 scripts/compare-community-rust.py
+
+      - name: Show report
+        run: |
+          cat reports/COMMUNITY-RUST-COVERAGE.md
+          cat reports/COMMUNITY-RUST-COVERAGE.json
+
+      - name: Commit report
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "docs: refresh community Rust coverage report"
+          file_pattern: "reports/COMMUNITY-RUST-COVERAGE.md reports/COMMUNITY-RUST-COVERAGE.json"
