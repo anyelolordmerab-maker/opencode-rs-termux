@@ -155,17 +155,18 @@ rust-anything app front-door "\$ROOT/upstream/$VERSION"
 ## 5. Per-unit loop (repeat for every row in PORT_MAP.md)
 
 \`\`\`
+ROOT="\$(pwd)"
 UNIT='<unit-id>'
 CRATE='<crate-name>'
 
-rust-anything bridge upstream/$VERSION "\$UNIT" --lang ts
-rust-anything record upstream/$VERSION/rust/\$CRATE --count 200 -- <test command>
-rust-anything go upstream/$VERSION --function "\$UNIT" \\
+rust-anything bridge "\$ROOT/upstream/$VERSION" "\$UNIT" --lang ts
+rust-anything record "\$ROOT/upstream/$VERSION/rust/\$CRATE" --count 200 -- <test command>
+rust-anything go "\$ROOT/upstream/$VERSION" --function "\$UNIT" \\
   --agent scripts/ci/apinex-agent.sh --lang ts --count 200 --rounds 3 \\
   -- <workload command>
-rust-anything gate upstream/$VERSION/rust/\$CRATE
-rust-anything app wire upstream/$VERSION "\$CRATE" --route '<METHOD> /api/<path>'
-rust-anything app replay upstream/$VERSION --build <rust-binary>
+rust-anything gate "\$ROOT/upstream/$VERSION/rust/\$CRATE"
+rust-anything app wire "\$ROOT/upstream/$VERSION" "\$CRATE" --route '<METHOD> /api/<path>'
+rust-anything app replay "\$ROOT/upstream/$VERSION" --build <rust-binary>
 \`\`\`
 
 Never wire a unit before \`gate\` passes.  Keep the kill switch
