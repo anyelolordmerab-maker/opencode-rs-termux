@@ -126,6 +126,10 @@ tree-sitter-xml = "=0.7.0"
 # crates.io. mlua 0.12.2's mlua-sys pins 740's type numbers, so `luau0-src` cannot move alone. The patch goes once
 # mlua 0.12.3 is on crates.io (its deprecation notes say "since 0.12.3"), which `mlua = "0.12"` takes.
 [patch.crates-io]
+# Termux/aarch64-bionic: use the vendored OpenTUI crates so opentui-sys/build.rs can
+# accept the aarch64-linux-android target after scripts/patch-opentui-sys-android.py.
+opentui = { path = "../reference/opentui-rust/crates/opentui", version = "=0.9.9" }
+opentui-sys = { path = "../reference/opentui-rust/crates/opentui-sys", version = "=0.9.9" }
 mlua = { git = "https://github.com/mlua-rs/mlua", rev = "01b48a402fffa83c1429b4a49cfd55c6caaa5939" }
 mlua-sys = { git = "https://github.com/mlua-rs/mlua", rev = "01b48a402fffa83c1429b4a49cfd55c6caaa5939" }
 # A Luau 747 fork with fixes not yet upstream, their flags on by default: linear-time plain `string.find`,

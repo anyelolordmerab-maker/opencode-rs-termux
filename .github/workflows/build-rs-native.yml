@@ -71,14 +71,7 @@ jobs:
           python3 -m py_compile scripts/opentui/patch-099-bundle.py
           grep -q 'libc-file' scripts/opentui/patch-099-static.py
           grep -q 'args.len != 8' scripts/opentui/patch-099-bundle.py
-                              python3 - <<'PY'
-          import re,pathlib
-          p=pathlib.Path('reference/opentui-rust/crates/opentui-sys/src/generated.rs')
-          s=p.read_text()
-          n=len(set(re.findall(r'pub fn ([A-Za-z0-9_]+)',s)))
-          assert n==293,n
-          print('SYMBOLS',n)
-          PY
+          python3 -c "import re,pathlib; s=pathlib.Path('reference/opentui-rust/crates/opentui-sys/src/generated.rs').read_text(); n=len(set(re.findall(r'pub fn ([A-Za-z0-9_]+)',s))); assert n==293,n; print('SYMBOLS',n)"
 
       - name: Build OpenTUI static (Android)
         run: |
@@ -101,20 +94,15 @@ jobs:
           cp reference/opentui-native/include/opentui.h "$D/opentui.h"
           export OPENTUI_LIB_DIR="$D"
           echo "OPENTUI_LIB_DIR=$D" >> "$GITHUB_ENV"
-          python3 - <<'PY'
-          import hashlib,pathlib
-          p=pathlib.Path('opentui-lib/opentui.h').read_bytes()
-          h=0xcbf29ce484222325
-          for b in p: h=((h^b)*0x100000001b3)&0xffffffffffffffff
-          print('header_hash',hex(h))
-          assert h==0x95c14bf82763459a
-          PY
+          python3 -c "import functools,pathlib; p=pathlib.Path('opentui-lib/opentui.h').read_bytes(); h=functools.reduce(lambda h,b: ((h^b)*0x100000001b3)&0xffffffffffffffff, p, 0xcbf29ce484222325); print('header_hash',hex(h)); assert h==0x95c14bf82763459a"
 
       - name: Patch opentui-sys for Android
         run: |
           set -euo pipefail
           python3 scripts/patch-opentui-sys-android.py reference/opentui-rust/crates/opentui-sys/build.rs
           grep -q 'aarch64-linux-android' reference/opentui-rust/crates/opentui-sys/build.rs
+          grep -q 'opentui-sys = { path = "../reference/opentui-rust/crates/opentui-sys"' rust/Cargo.toml
+          grep -q 'opentui = { path = "../reference/opentui-rust/crates/opentui"' rust/Cargo.toml
 
       - name: Build Rust native
         env:
