@@ -7,6 +7,8 @@ Fecha: 2026-12-03. Alcance: **todo lo que usa el OpenCode de terminal**
 
 Este documento es la lista canónica de trabajo pendiente. Cada punto indica
 **qué falta**, **dónde está el código Rust actual** y **cómo se verificará**.
+Las causas raíz de los fallos y los riesgos del código están en
+`reports/RUST-RISKS.md`.
 
 ---
 
