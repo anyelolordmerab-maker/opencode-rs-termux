@@ -47,7 +47,7 @@ para re-congelar a propósito hay que pasar `--force`.
 
 ```bash
 python3 scripts/contract-extract.py "upstream/$VERSION" \
-  --version "$VERSION" --prefer auto -o "contracts/$VERSION.json"
+  --version "$VERSION" --prefer auto --deterministic -o "contracts/$VERSION.json"
 
 python3 scripts/contract-diff.py "contracts/$BASE_VERSION.json" "contracts/$VERSION.json" \
   --json-out "reports/translation/$VERSION/contract-diff.json" \

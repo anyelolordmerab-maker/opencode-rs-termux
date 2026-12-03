@@ -10,14 +10,16 @@ Fecha de congelación: 2026-12-03.
 | Tag | `v2.4.3` |
 | Commit | `4e517ca4987fd57daffef1b47dd16c31c165b114` |
 | Contrato | `contracts/2.4.3.json` |
-| SHA-256 contrato | `928715673f88ea955e4d3c98d78c41726128c26fb3949a0a8aaff68036655cec` |
+| SHA-256 contrato | `29a18a77490ad17392ff90a8386777c1b33e3153cef58bac86a55e3a885a149d` |
 | Operaciones | 195 (116 core, 79 experimentales) |
 | OpenAPI fuente | `reference/protocol/openapi.json` |
 | SHA-256 OpenAPI | `bc555d388c3f484b42544a012652fdd915fba1b00309881570ae176f09b1e6da` |
 | Donante | `Eternal130/OpenCode-Rust` @ `cf5d0754c359660e43cc2036bed41fc8ced8066b` (MIT) |
 | Artefacto Android | run `47101674227`, `opencode-rust-android-cf5d0754c359`, 59.480.750 B, no descargado |
 
-El lock ejecutable es `versions/2.4.3.lock.json`; se valida con:
+El contrato se genera en modo determinista (sin `generated_at`), así que su
+SHA-256 es reproducible. El lock ejecutable es `versions/2.4.3.lock.json`; se
+valida con:
 
 ```bash
 python3 scripts/verify-freeze.py 2.4.3

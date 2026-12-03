@@ -100,7 +100,7 @@ Upstream:      \`upstream/$VERSION\` (\`$REF\`)
 ## 1. Contract and frozen lock
 
 \`\`\`
-python3 scripts/contract-extract.py upstream/$VERSION --version $VERSION --prefer openapi -o contracts/$VERSION.json
+python3 scripts/contract-extract.py upstream/$VERSION --version $VERSION --prefer openapi --deterministic -o contracts/$VERSION.json
 python3 scripts/contract-diff.py contracts/$BASE.json contracts/$VERSION.json \\
   --json-out reports/translation/$VERSION/contract-diff.json \\
   --md-out  reports/translation/$VERSION/contract-diff.md

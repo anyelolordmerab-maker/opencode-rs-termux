@@ -79,10 +79,10 @@ echo "== upstream commit $COMMIT"
 
 echo "== contract"
 if ! python3 "$ROOT/scripts/contract-extract.py" "$UPSTREAM" \
-  --version "$VERSION" --prefer openapi -o "$CONTRACT"; then
+  --version "$VERSION" --prefer openapi --deterministic -o "$CONTRACT"; then
   echo "OpenAPI not found; falling back to auto detection" >&2
   python3 "$ROOT/scripts/contract-extract.py" "$UPSTREAM" \
-    --version "$VERSION" --prefer auto -o "$CONTRACT"
+    --version "$VERSION" --prefer auto --deterministic -o "$CONTRACT"
 fi
 CONTRACT_SHA="$(sha256sum "$CONTRACT" | awk '{print $1}')"
 read -r TOTAL CORE EXP < <(python3 - "$CONTRACT" <<'PY'

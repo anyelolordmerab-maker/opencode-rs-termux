@@ -130,6 +130,7 @@ def main() -> int:
     ap.add_argument("--version", default="unknown")
     ap.add_argument("--prefer", choices=("auto", "openapi", "rust", "ts"), default="auto")
     ap.add_argument("-o", "--out", default="-")
+    ap.add_argument("--deterministic", action="store_true", help="omit generated_at")
     args = ap.parse_args()
 
     root = pathlib.Path(args.root).resolve()
@@ -156,13 +157,14 @@ def main() -> int:
     endpoints = sorted(found.values(), key=lambda e: (e["path"], e["method"]))
     report = {
         "version": args.version,
-        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "sources": sorted(set(sources)),
         "count": len(endpoints),
         "core": sum(1 for e in endpoints if e["kind"] == "core"),
         "experimental": sum(1 for e in endpoints if e["kind"] == "experimental"),
         "endpoints": endpoints,
     }
+    if not args.deterministic:
+        report["generated_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
     text = json.dumps(report, indent=2) + "\n"
     if args.out == "-":
         sys.stdout.write(text)

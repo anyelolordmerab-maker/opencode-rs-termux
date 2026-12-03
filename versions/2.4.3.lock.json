@@ -9,7 +9,7 @@
   },
   "contract": {
     "path": "contracts/2.4.3.json",
-    "sha256": "928715673f88ea955e4d3c98d78c41726128c26fb3949a0a8aaff68036655cec",
+    "sha256": "29a18a77490ad17392ff90a8386777c1b33e3153cef58bac86a55e3a885a149d",
     "operations": 195,
     "core": 116,
     "experimental": 79,
