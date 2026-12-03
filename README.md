@@ -5,6 +5,8 @@ future upstream versions.
 
 ## Start here
 
+- **Termux scope:** `rust/docs/TERMUX-SCOPE.md`
+- **Artifact verification:** `reports/ARTIFACT-VERIFICATION.md`
 - **Frozen target:** `reports/FREEZE-2.4.3.md` and `versions/2.4.3.lock.json`
 - **Source-code coverage audit:** `reports/SOURCE-CODE-COVERAGE.md`
 - **Coverage audit (v2.4.3 vs Rust repos):** `reports/COVERAGE-AUDIT.md`
