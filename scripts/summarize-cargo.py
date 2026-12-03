@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print every cargo diagnostic at once and fail if any is an error."""
+"""Print every cargo diagnostic at once and write a .summary file."""
 import json
 import sys
 

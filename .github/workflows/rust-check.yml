@@ -1,7 +1,7 @@
 name: rust-check
 
-# Preflight: compile-check EVERY Rust crate at once and print all diagnostics.
-# This replaces the slow build -> one error -> build loop.
+# Preflight de una sola pasada: comprueba TODOS los crates y AMBOS targets
+# aunque haya errores, y publica un resumen con cada error de una vez.
 on:
   workflow_dispatch:
   push:
@@ -18,44 +18,92 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
-  check:
+  host:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Install Rust
+        run: |
+          rustup toolchain install 1.99.0 --profile minimal
+          rustup default 1.99.0
+      - name: Fetch donor and apply ALL patches
+        run: |
+          scripts/fetch-eternal130.sh vendor/eternal130
+          scripts/patch-donor-android.sh vendor/eternal130
+      - name: Check host (all crates, all targets)
+        run: |
+          cd vendor/eternal130
+          cargo check --workspace --all-targets --message-format=json > /tmp/check-host.json 2>/tmp/check-host.err || true
+          python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/check-host.json || true
+      - name: Upload host diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-host
+          path: |
+            /tmp/check-host.json
+            /tmp/check-host.summary
+            /tmp/check-host.err
+          if-no-files-found: warn
 
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
       - name: Install Rust
         run: |
           rustup toolchain install 1.99.0 --profile minimal
           rustup default 1.99.0
           rustup target add --toolchain 1.99.0 aarch64-linux-android
-
       - name: Fetch donor and apply ALL patches
         run: |
-          set -euo pipefail
           scripts/fetch-eternal130.sh vendor/eternal130
           scripts/patch-donor-android.sh vendor/eternal130
-
-      - name: Check host target (all crates, all targets)
-        run: |
-          set -euo pipefail
-          cd vendor/eternal130
-          cargo check --workspace --all-targets --message-format=json > /tmp/check-host.json 2>/tmp/check-host.err || true
-          python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/check-host.json
-
-      - name: Check Android target (all crates, all targets)
+      - name: Check Android (all crates, all targets)
         run: |
           set -euo pipefail
           export CC="$(find /usr/local/lib/android/sdk/ndk -name aarch64-linux-android24-clang | sort -V | tail -1)"
           export AR="$(dirname "$CC")/llvm-ar"
           cd vendor/eternal130
           cargo check --workspace --all-targets --target aarch64-linux-android --message-format=json > /tmp/check-android.json 2>/tmp/check-android.err || true
-          python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/check-android.json
-
-      - name: Upload diagnostics
+          python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/check-android.json || true
+      - name: Upload Android diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rust-check-diagnostics
-          path: /tmp/check-*.json
+          name: check-android
+          path: |
+            /tmp/check-android.json
+            /tmp/check-android.summary
+            /tmp/check-android.err
           if-no-files-found: warn
+
+  gate:
+    runs-on: ubuntu-24.04
+    needs: [host, android]
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download diagnostics
+        uses: actions/download-artifact@v4
+        with:
+          path: /tmp/diag
+      - name: Publish combined report and fail on any error
+        run: |
+          set -euo pipefail
+          : > /tmp/all-errors.txt
+          for f in /tmp/diag/check-*/*.summary; do
+            [ -f "$f" ] || continue
+            target="$(basename "$(dirname "$f")")"
+            echo "## $target" >> "$GITHUB_STEP_SUMMARY"
+            cat "$f" >> "$GITHUB_STEP_SUMMARY"
+            grep '^\[ERROR\]' "$f" >> /tmp/all-errors.txt || true
+          done
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/all-errors.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          COUNT="$(grep -c '^\[ERROR\]' /tmp/all-errors.txt || true)"
+          echo "TOTAL_BUILD_ERRORS=$COUNT"
+          test "$COUNT" -eq 0
