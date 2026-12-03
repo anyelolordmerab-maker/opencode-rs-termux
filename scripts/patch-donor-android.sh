@@ -76,3 +76,9 @@ if [ -f "$JS_PATCH" ]; then
     exit 1
   fi
 fi
+
+# The embedded models.dev snapshot is version data, not code: refresh it from
+# the frozen upstream tag so /api/model and /api/provider match the oracle.
+if [ -f "$ROOT/scripts/fetch-models-snapshot.sh" ]; then
+  "$ROOT/scripts/fetch-models-snapshot.sh" "$DONOR" "${OPENCODE_VERSION:-2.4.3}"
+fi

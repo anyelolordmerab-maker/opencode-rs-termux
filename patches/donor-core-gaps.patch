@@ -1,3 +1,15 @@
+diff --git a/crates/oc-core/src/engine/resolver.rs b/crates/oc-core/src/engine/resolver.rs
+index 8effba8..fa4c1d3 100644
+--- a/crates/oc-core/src/engine/resolver.rs
++++ b/crates/oc-core/src/engine/resolver.rs
+@@ -1141,6 +1141,7 @@ fn merge_capabilities(
+ ) -> oc_schema::model::Capabilities {
+     let Some(config) = config else { return base.clone() };
+     oc_schema::model::Capabilities {
++        temperature: None,
+         tools: config.tools.unwrap_or(base.tools),
+         input: config.input.clone().unwrap_or_else(|| base.input.clone()),
+         output: config.output.clone().unwrap_or_else(|| base.output.clone()),
 diff --git a/crates/oc-core/src/integration/console.rs b/crates/oc-core/src/integration/console.rs
 index 5858511..6c48161 100644
 --- a/crates/oc-core/src/integration/console.rs
@@ -207,6 +219,424 @@ index 8c2c930..ad3c876 100644
              }
          }
          // An env connection resolves to a key credential
+diff --git a/crates/oc-core/src/provider_catalog/catalog.rs b/crates/oc-core/src/provider_catalog/catalog.rs
+index 17fcbbf..5b71783 100644
+--- a/crates/oc-core/src/provider_catalog/catalog.rs
++++ b/crates/oc-core/src/provider_catalog/catalog.rs
+@@ -449,6 +449,7 @@ fn model_info(
+     }
+ 
+     let mut info = schema_model::Info {
++        kind: Some(model.model_type.clone()),
+         id,
+         model_id: ModelId::parse(model.id.clone()),
+         provider_id,
+@@ -468,6 +469,7 @@ fn model_info(
+                 .map(|object| object.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
+         }),
+         capabilities: Capabilities {
++            temperature: model.temperature,
+             tools: model.tool_call,
+             input: model.modalities.as_ref().map(|m| m.input.clone()).unwrap_or_default(),
+             output: model.modalities.as_ref().map(|m| m.output.clone()).unwrap_or_default(),
+diff --git a/crates/oc-core/src/provider_catalog/copilot_sync.rs b/crates/oc-core/src/provider_catalog/copilot_sync.rs
+index b696c2a..ca71313 100644
+--- a/crates/oc-core/src/provider_catalog/copilot_sync.rs
++++ b/crates/oc-core/src/provider_catalog/copilot_sync.rs
+@@ -52,6 +52,7 @@ pub fn copilot_model_info(
+         settings.rest.insert("endpoint".to_string(), serde_json::json!(endpoint.as_str()));
+     }
+     schema_model::Info {
++        kind: None,
+         id: ModelId::parse(entry.id.clone()),
+         model_id: ModelId::parse(entry.model_id.clone()),
+         provider_id,
+@@ -74,6 +75,7 @@ pub fn copilot_model_info(
+         headers: previous.and_then(|info| info.headers.clone()),
+         body: previous.and_then(|info| info.body.clone()),
+         capabilities: oc_schema::model::Capabilities {
++            temperature: None,
+             tools: true,
+             input: entry.input.clone(),
+             output: vec!["text".to_string()],
+diff --git a/crates/oc-core/src/provider_catalog/digitalocean_sync.rs b/crates/oc-core/src/provider_catalog/digitalocean_sync.rs
+index 78f1a01..09e47e3 100644
+--- a/crates/oc-core/src/provider_catalog/digitalocean_sync.rs
++++ b/crates/oc-core/src/provider_catalog/digitalocean_sync.rs
+@@ -83,6 +83,7 @@ pub fn parse_routers_response(body: &str) -> Result<Vec<String>, String> {
+ #[must_use]
+ pub fn router_model_info(provider: &ProviderInfo, router: &str) -> schema_model::Info {
+     schema_model::Info {
++        kind: None,
+         id: ModelId::parse(format!("{DIGITALOCEAN_ROUTER_PREFIX}{router}")),
+         model_id: ModelId::parse(format!("{DIGITALOCEAN_ROUTER_PREFIX}{router}")),
+         provider_id: ProviderId::parse(provider.id.0.clone()),
+@@ -94,6 +95,7 @@ pub fn router_model_info(provider: &ProviderInfo, router: &str) -> schema_model:
+             rest: settings.rest.clone(),
+         }),
+         capabilities: Capabilities {
++            temperature: None,
+             tools: true,
+             input: vec!["text".to_owned()],
+             output: vec!["text".to_owned()],
+@@ -321,6 +323,7 @@ mod tests {
+             catalog().provider(DIGITALOCEAN_PROVIDER_ID).expect("digitalocean in catalog").clone();
+         let mut with_configured = static_snapshot.clone();
+         with_configured.models.push(schema_model::Info {
++            kind: None,
+             name: "Configured router".to_owned(),
+             limit: ModelLimit { context: 256_000, ..with_configured.models[0].limit },
+             ..schema_model::Info::default_for(
+diff --git a/crates/oc-core/src/provider_catalog/facade.rs b/crates/oc-core/src/provider_catalog/facade.rs
+index 457763a..6ced999 100644
+--- a/crates/oc-core/src/provider_catalog/facade.rs
++++ b/crates/oc-core/src/provider_catalog/facade.rs
+@@ -2295,6 +2295,7 @@ fn custom_native_language_model(
+     // the catalog settings baseURL (the Vertex lanes) — the endpoint
+     // precedence already collapsed into `base_url`.
+     let mut route_info = oc_schema::model::Info {
++        kind: None,
+         id: oc_schema::id::ModelId::parse(wire_id.to_string()),
+         model_id: oc_schema::id::ModelId::parse(wire_id.to_string()),
+         provider_id: oc_schema::id::ProviderId::parse(custom.id.clone()),
+diff --git a/crates/oc-core/src/provider_catalog/modal_sync.rs b/crates/oc-core/src/provider_catalog/modal_sync.rs
+index 9f2f936..e3c8925 100644
+--- a/crates/oc-core/src/provider_catalog/modal_sync.rs
++++ b/crates/oc-core/src/provider_catalog/modal_sync.rs
+@@ -234,6 +234,7 @@ pub fn modal_model_info(
+     settings.rest.insert("baseURL".to_string(), Value::String(base_url.to_string()));
+     settings.rest.insert("provider".to_string(), Value::String(MODAL_PROVIDER_ID.to_string()));
+     schema_model::Info {
++        kind: None,
+         id: ModelId::parse(remote.id.clone()),
+         model_id: ModelId::parse(remote.id.clone()),
+         provider_id,
+@@ -262,6 +263,7 @@ pub fn modal_model_info(
+         headers: previous.and_then(|info| info.headers.clone()),
+         body: previous.and_then(|info| info.body.clone()),
+         capabilities: oc_schema::model::Capabilities {
++            temperature: None,
+             tools: match &remote.supported_features {
+                 Some(features) => features.iter().any(|feature| feature == "tools"),
+                 None => previous.is_none_or(|info| info.capabilities.tools),
+diff --git a/crates/oc-core/src/provider_catalog/source.rs b/crates/oc-core/src/provider_catalog/source.rs
+index 8c8c08f..fd3487c 100644
+--- a/crates/oc-core/src/provider_catalog/source.rs
++++ b/crates/oc-core/src/provider_catalog/source.rs
+@@ -33,6 +33,9 @@ pub struct SourceProvider {
+ pub struct SourceModel {
+     pub id: String,
+     pub name: String,
++    /// Catalog `type`: `chat`, `image`, `embedding`, `video`, ...
++    #[serde(rename = "type", default = "default_model_type")]
++    pub model_type: String,
+     #[serde(default)]
+     pub family: Option<String>,
+     #[serde(default)]
+@@ -185,8 +188,269 @@ pub enum SourceStatus {
+     Deprecated,
+ }
+ 
++fn default_model_type() -> String {
++    "chat".to_owned()
++}
++
+ /// Parse an `api.json` body into source providers.
++///
++/// Two layouts are accepted:
++/// * the legacy flat layout (`tool_call`, `reasoning`, `attachment`);
++/// * the v2 layout (`type`, nested `capabilities`, mime modalities), which is
++///   what the 2.4.3 snapshot ships. The v2 layout is normalised into the same
++///   in-memory shape so every downstream consumer keeps working unchanged.
+ pub fn parse_catalog(text: &str) -> Result<SourceCatalog, String> {
+-    serde_json::from_str::<SourceCatalog>(text)
+-        .map_err(|error| format!("invalid catalog JSON: {error}"))
++    let value: Value =
++        serde_json::from_str(text).map_err(|error| format!("invalid catalog JSON: {error}"))?;
++    if is_v2_catalog(&value) {
++        v2_to_source(&value)
++    } else {
++        serde_json::from_value::<SourceCatalog>(value)
++            .map_err(|error| format!("invalid catalog JSON: {error}"))
++    }
++}
++
++fn is_v2_catalog(value: &Value) -> bool {
++    value
++        .as_object()
++        .map(|providers| {
++            providers
++                .values()
++                .filter_map(|provider| provider.get("models"))
++                .filter_map(Value::as_object)
++                .flat_map(|models| models.values())
++                .any(|model| model.get("capabilities").is_some_and(Value::is_object))
++        })
++        .unwrap_or(false)
++}
++
++fn as_f64(value: Option<&Value>) -> Option<f64> {
++    value.and_then(Value::as_f64)
++}
++
++fn as_str(value: Option<&Value>) -> Option<String> {
++    value.and_then(Value::as_str).map(str::to_owned)
++}
++
++fn string_list(value: Option<&Value>) -> Vec<String> {
++    value
++        .and_then(Value::as_array)
++        .map(|items| items.iter().filter_map(Value::as_str).map(str::to_owned).collect())
++        .unwrap_or_default()
++}
++
++/// Map a mime type (or bare modality) onto the catalog's broad kind.
++fn modality_kind(mime: &str) -> String {
++    let lower = mime.to_ascii_lowercase();
++    if lower == "pdf" || lower == "application/pdf" {
++        return "pdf".to_owned();
++    }
++    match lower.split('/').next().unwrap_or(&lower) {
++        "text" => "text".to_owned(),
++        "image" => "image".to_owned(),
++        "audio" => "audio".to_owned(),
++        "video" => "video".to_owned(),
++        other => other.to_owned(),
++    }
++}
++
++fn dedupe_kinds(values: &[String]) -> Vec<String> {
++    let mut out: Vec<String> = Vec::new();
++    for value in values {
++        let kind = modality_kind(value);
++        if !out.contains(&kind) {
++            out.push(kind);
++        }
++    }
++    out
++}
++
++fn v2_cost(cost: &Value) -> Option<SourceCost> {
++    let text = cost.get("text")?;
++    let input = text.get("input");
++    let output = text.get("output");
++    let mut source = SourceCost {
++        input: as_f64(input.and_then(|value| value.get("price"))),
++        output: as_f64(output.and_then(|value| value.get("price"))),
++        cache_read: as_f64(
++            input.and_then(|value| value.get("cache")).and_then(|value| value.get("read")),
++        ),
++        cache_write: as_f64(
++            text.get("cache_write")
++                .and_then(|value| value.get("price"))
++                .and_then(|value| value.get("price")),
++        )
++        .or_else(|| as_f64(text.get("cache_write"))),
++        tiers: Vec::new(),
++    };
++    // Context overrides live under input/output as `when.context.gt`.
++    if let Some(overrides) =
++        input.and_then(|value| value.get("overrides")).and_then(Value::as_array)
++    {
++        for entry in overrides {
++            let Some(size) = entry
++                .get("when")
++                .and_then(|value| value.get("context"))
++                .and_then(|value| value.get("gt"))
++                .and_then(Value::as_f64)
++            else {
++                continue;
++            };
++            let output_price = output
++                .and_then(|value| value.get("overrides"))
++                .and_then(Value::as_array)
++                .and_then(|entries| {
++                    entries.iter().find(|candidate| {
++                        candidate
++                            .get("when")
++                            .and_then(|value| value.get("context"))
++                            .and_then(|value| value.get("gt"))
++                            .and_then(Value::as_f64)
++                            == Some(size)
++                    })
++                })
++                .and_then(|candidate| as_f64(candidate.get("price")));
++            source.tiers.push(SourceCostTier {
++                tier: SourceCostTierTag { tier_type: "context".to_owned(), size },
++                input: as_f64(entry.get("price")),
++                output: output_price,
++                cache_read: as_f64(entry.get("cache").and_then(|value| value.get("read"))),
++                cache_write: None,
++            });
++        }
++    }
++    Some(source)
++}
++
++fn v2_reasoning_options(reasoning: &Value) -> Vec<SourceReasoningOption> {
++    match reasoning.get("effort").and_then(Value::as_array) {
++        Some(values) if !values.is_empty() => vec![SourceReasoningOption::Effort {
++            values: Some(values.iter().map(|value| value.as_str().map(str::to_owned)).collect()),
++        }],
++        _ if reasoning.get("supported").and_then(Value::as_bool).unwrap_or(false) => {
++            vec![SourceReasoningOption::Toggle]
++        }
++        _ => Vec::new(),
++    }
++}
++
++fn v2_model(id: &str, model: &Value) -> SourceModel {
++    let capabilities = model.get("capabilities").cloned().unwrap_or(Value::Null);
++    let modalities = model.get("modalities");
++    let input_modalities = string_list(modalities.and_then(|value| value.get("input")));
++    let output_modalities = string_list(modalities.and_then(|value| value.get("output")));
++    let kinds = dedupe_kinds(&input_modalities);
++    let attachment = kinds.iter().any(|kind| !matches!(kind.as_str(), "text"));
++
++    let api = model.get("api").and_then(Value::as_object);
++    let chosen = model
++        .get("recommended_api")
++        .and_then(Value::as_str)
++        .and_then(|key| api.and_then(|routes| routes.get(key)))
++        .or_else(|| api.and_then(|routes| routes.values().next()));
++    let provider = chosen.map(|route| SourceModelProvider {
++        npm: as_str(route.get("sdk").and_then(|sdk| sdk.get("aisdk"))),
++        api: as_str(route.get("base_url")),
++        shape: None,
++    });
++
++    let experimental = model.get("experimental").and_then(Value::as_object).map(|block| {
++        let mut modes = BTreeMap::new();
++        if let Some(entries) = block.get("modes").and_then(Value::as_object) {
++            for (name, mode) in entries {
++                modes.insert(
++                    name.clone(),
++                    SourceModeOptions {
++                        cost: mode.get("cost").and_then(v2_cost),
++                        provider: Some(SourceModeProvider {
++                            body: mode.get("body").cloned(),
++                            headers: mode.get("headers").and_then(Value::as_object).map(
++                                |headers| {
++                                    headers
++                                        .iter()
++                                        .filter_map(|(key, value)| {
++                                            value
++                                                .as_str()
++                                                .map(|text| (key.clone(), text.to_owned()))
++                                        })
++                                        .collect()
++                                },
++                            ),
++                        }),
++                    },
++                );
++            }
++        }
++        SourceExperimental { modes }
++    });
++
++    SourceModel {
++        id: id.to_owned(),
++        name: as_str(model.get("name")).unwrap_or_else(|| id.to_owned()),
++        model_type: as_str(model.get("type")).unwrap_or_else(default_model_type),
++        family: as_str(model.get("family")),
++        release_date: as_str(model.get("release_date")),
++        attachment,
++        reasoning: capabilities
++            .get("reasoning")
++            .and_then(|value| value.get("supported"))
++            .and_then(Value::as_bool)
++            .unwrap_or(false),
++        reasoning_options: capabilities
++            .get("reasoning")
++            .map(v2_reasoning_options)
++            .unwrap_or_default(),
++        temperature: capabilities.get("temperature").and_then(Value::as_bool),
++        tool_call: capabilities
++            .get("tools")
++            .and_then(|value| value.get("supported"))
++            .and_then(Value::as_bool)
++            .unwrap_or(false),
++        interleaved: None,
++        cost: model.get("cost").and_then(v2_cost),
++        limit: SourceLimit {
++            context: as_f64(model.get("limit").and_then(|value| value.get("context"))),
++            input: as_f64(model.get("limit").and_then(|value| value.get("input"))),
++            output: as_f64(model.get("limit").and_then(|value| value.get("output"))),
++        },
++        modalities: modalities
++            .map(|_| SourceModalities { input: kinds, output: dedupe_kinds(&output_modalities) }),
++        experimental,
++        status: as_str(model.get("status")).and_then(|status| match status.as_str() {
++            "alpha" => Some(SourceStatus::Alpha),
++            "beta" => Some(SourceStatus::Beta),
++            "deprecated" => Some(SourceStatus::Deprecated),
++            _ => None,
++        }),
++        provider,
++    }
++}
++
++fn v2_to_source(value: &Value) -> Result<SourceCatalog, String> {
++    let providers =
++        value.as_object().ok_or_else(|| "invalid catalog JSON: expected an object".to_owned())?;
++    let mut catalog = SourceCatalog::new();
++    for (key, provider) in providers {
++        let Some(record) = provider.as_object() else {
++            continue;
++        };
++        let mut models = BTreeMap::new();
++        if let Some(entries) = record.get("models").and_then(Value::as_object) {
++            for (model_id, model) in entries {
++                models.insert(model_id.clone(), v2_model(model_id, model));
++            }
++        }
++        catalog.insert(
++            key.clone(),
++            SourceProvider {
++                api: as_str(record.get("api")),
++                name: as_str(record.get("name")).unwrap_or_else(|| key.clone()),
++                env: string_list(record.get("env")),
++                id: as_str(record.get("id")).unwrap_or_else(|| key.clone()),
++                npm: as_str(record.get("npm")).unwrap_or_default(),
++                models,
++            },
++        );
++    }
++    Ok(catalog)
+ }
+diff --git a/crates/oc-core/src/session/runner/tests_misc.rs b/crates/oc-core/src/session/runner/tests_misc.rs
+index 3f6844e..07e9db7 100644
+--- a/crates/oc-core/src/session/runner/tests_misc.rs
++++ b/crates/oc-core/src/session/runner/tests_misc.rs
+@@ -114,6 +114,7 @@ fn media_part(mime: &str, bytes: usize) -> ContentPart {
+ 
+ fn capabilities(inputs: &[&str]) -> oc_schema::model::Capabilities {
+     oc_schema::model::Capabilities {
++        temperature: None,
+         input: inputs.iter().map(|item| item.to_string()).collect(),
+         ..Default::default()
+     }
+diff --git a/crates/oc-core/tests/copilot_surface.rs b/crates/oc-core/tests/copilot_surface.rs
+index eb40209..c9736a8 100644
+--- a/crates/oc-core/tests/copilot_surface.rs
++++ b/crates/oc-core/tests/copilot_surface.rs
+@@ -69,6 +69,7 @@ fn merge_folds_remote_over_static() {
+     // A static alias entry pointing at the kept model's API id.
+     let mut aliased = static_snapshot.clone();
+     let alias = oc_schema::model::Info {
++        kind: None,
+         id: oc_schema::id::ModelId::parse("my-alias"),
+         model_id: static_snapshot.models[0].model_id.clone(),
+         name: "My Local Name".to_string(),
+@@ -79,6 +80,7 @@ fn merge_folds_remote_over_static() {
+         )
+     };
+     let hidden = oc_schema::model::Info {
++        kind: None,
+         enabled: true,
+         ..oc_schema::model::Info::default_for(
+             oc_schema::id::ProviderId::parse("github-copilot"),
 diff --git a/crates/oc-core/tests/credential_wiring.rs b/crates/oc-core/tests/credential_wiring.rs
 index 7943153..83ca4e6 100644
 --- a/crates/oc-core/tests/credential_wiring.rs
@@ -219,6 +649,39 @@ index 7943153..83ca4e6 100644
      }
  }
  
+diff --git a/crates/oc-schema/src/model.rs b/crates/oc-schema/src/model.rs
+index 81ef02f..5dacca9 100644
+--- a/crates/oc-schema/src/model.rs
++++ b/crates/oc-schema/src/model.rs
+@@ -103,6 +103,10 @@ pub struct Capabilities {
+     pub tools: bool,
+     pub input: Vec<String>,
+     pub output: Vec<String>,
++    /// `capabilities.temperature` from the v2 catalog: whether the model
++    /// accepts a temperature override.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub temperature: Option<bool>,
+ }
+ 
+ impl Default for Capabilities {
+@@ -111,6 +115,7 @@ impl Default for Capabilities {
+             tools: true,
+             input: vec!["text".into(), "image".into()],
+             output: vec!["text".into()],
++            temperature: None,
+         }
+     }
+ }
+@@ -193,6 +198,9 @@ pub struct Info {
+     pub headers: Option<BTreeMap<String, String>>,
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     pub body: Option<BTreeMap<String, Value>>,
++    /// `type` from the v2 catalog (`chat`, `embedding`, ...).
++    #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
++    pub kind: Option<String>,
+     pub capabilities: Capabilities,
+     pub variants: Vec<Variant>,
+     pub time: ModelTime,
 diff --git a/crates/oc-server/Cargo.toml b/crates/oc-server/Cargo.toml
 index bde5a91..815ac47 100644
 --- a/crates/oc-server/Cargo.toml
@@ -629,7 +1092,7 @@ index 3b41c3a..67a5544 100644
          "urls": urls,
          "paths": { "tmp": state.tmp_dir.display().to_string() },
 diff --git a/crates/oc-server/src/plugins.rs b/crates/oc-server/src/plugins.rs
-index fc1f059..45d80ac 100644
+index fc1f059..e462082 100644
 --- a/crates/oc-server/src/plugins.rs
 +++ b/crates/oc-server/src/plugins.rs
 @@ -45,6 +45,7 @@ use std::time::Duration;
@@ -640,7 +1103,7 @@ index fc1f059..45d80ac 100644
  
  use oc_core::config::Loaded;
  use oc_core::engine::Engine;
-@@ -288,6 +289,37 @@ impl PluginBoot {
+@@ -288,6 +289,34 @@ impl PluginBoot {
          out
      }
  
@@ -663,11 +1126,8 @@ index fc1f059..45d80ac 100644
 +            let mut hasher = sha2::Sha256::new();
 +            hasher.update(id.as_bytes());
 +            hasher.update(code.as_bytes());
-+            let revision = hasher
-+                .finalize()
-+                .iter()
-+                .map(|byte| format!("{byte:02x}"))
-+                .collect::<String>();
++            let revision =
++                hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect::<String>();
 +            let options =
 +                if plugin.options.is_object() { plugin.options.clone() } else { json!({}) };
 +            return Some(json!({ "code": code, "revision": revision, "options": options }));
