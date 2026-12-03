@@ -20,13 +20,13 @@ index 8e0f1bd..fc3cfbf 100644
  oc-client = { path = "crates/oc-client" }
 diff --git a/crates/oc-js-plugin/Cargo.toml b/crates/oc-js-plugin/Cargo.toml
 new file mode 100644
-index 0000000..13f0ce5
+index 0000000..edb350b
 --- /dev/null
 +++ b/crates/oc-js-plugin/Cargo.toml
 @@ -0,0 +1,13 @@
 +[package]
 +name = "oc-js-plugin"
-+description = "pure-Rust embedded JS plugin ABI (QuickJS inside the ELF, no Bun)"
++description = "pure-Rust embedded JS plugin ABI (pure-Rust Boa engine inside the ELF, no Bun)"
 +version.workspace = true
 +edition.workspace = true
 +license.workspace = true
@@ -35,22 +35,22 @@ index 0000000..13f0ce5
 +workspace = true
 +
 +[dependencies]
-+rquickjs = { version = "0.15", default-features = false, features = ["std"] }
++boa_engine = "0.21"
 +serde_json = { workspace = true }
 diff --git a/crates/oc-js-plugin/src/lib.rs b/crates/oc-js-plugin/src/lib.rs
 new file mode 100644
-index 0000000..3f68469
+index 0000000..e12bff1
 --- /dev/null
 +++ b/crates/oc-js-plugin/src/lib.rs
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,112 @@
 +//! Pure-Rust plugin ABI: runs JS/TS plugin sources inside the same ELF.
 +//!
-+//! No Bun subprocess and no `.so` files: QuickJS is compiled from C by the
-+//! `cc` crate and linked statically. Plugins register hooks through
-+//! `opencode.hook(name, fn)`; every hook is dispatched with a JSON string,
-+//! so no serde bridge is needed across the FFI boundary.
++//! The guest engine is Boa, a pure-Rust ECMAScript implementation, so there
++//! is no Bun subprocess, no Node runtime and no loose `.so` file. Plugins
++//! register hooks with `opencode.hook(name, fn)`; values cross the boundary
++//! as `serde_json::Value` through `JsValue::from_json` / `to_json`.
 +
-+use rquickjs::{Context, Function, Runtime};
++use boa_engine::{Context, JsValue, Source};
 +use serde_json::Value as Json;
 +use std::sync::Mutex;
 +
@@ -73,17 +73,6 @@ index 0000000..3f68469
 +};
 +"#;
 +
-+const DISPATCH: &str = r#"
-+(function (name, argsJson) {
-+  var hook = globalThis.__oc_hooks[name];
-+  if (!hook) return null;
-+  var args = JSON.parse(argsJson);
-+  var out = hook(args);
-+  if (out === undefined) return null;
-+  return JSON.stringify(out);
-+})
-+"#;
-+
 +impl Default for JsPluginHost {
 +    fn default() -> Self {
 +        Self::new()
@@ -98,8 +87,7 @@ index 0000000..3f68469
 +        }
 +    }
 +
-+    /// Load a plugin source. Replaces a previously loaded plugin with the
-+    /// same name so hot reload is a single call.
++    /// Load a plugin source. Replaces a plugin with the same name.
 +    pub fn load(&self, name: &str, source: &str) -> Result<(), String> {
 +        let mut plugins = self.plugins.lock().map_err(|e| e.to_string())?;
 +        plugins.retain(|p| p.name != name);
@@ -118,33 +106,36 @@ index 0000000..3f68469
 +            .unwrap_or_default()
 +    }
 +
-+    /// Evaluate all loaded plugins in a fresh QuickJS context and dispatch
-+    /// one hook. A fresh context per call makes execution isolated and
-+    /// deterministic, matching the supervisor's timeout discipline.
++    /// Evaluate all loaded plugins in a fresh context and dispatch one hook.
++    /// A fresh context per call gives deterministic, isolated execution.
 +    pub fn dispatch(&self, hook: &str, args: &Json) -> Result<Json, String> {
 +        let plugins = self
 +            .plugins
 +            .lock()
 +            .map_err(|e| e.to_string())?
 +            .clone();
-+        let runtime = Runtime::new().map_err(|e| e.to_string())?;
-+        let context = Context::full(&runtime).map_err(|e| e.to_string())?;
++        let mut context = Context::default();
++        context
++            .eval(Source::from_bytes(PRELUDE))
++            .map_err(|e| e.to_string())?;
++        for plugin in &plugins {
++            context
++                .eval(Source::from_bytes(plugin.source.as_str()))
++                .map_err(|e| format!("{}: {e}", plugin.name))?;
++        }
++        let hook_json = serde_json::to_string(hook).map_err(|e| e.to_string())?;
 +        let args_json = serde_json::to_string(args).map_err(|e| e.to_string())?;
-+        context.with(|ctx| -> Result<Json, String> {
-+            ctx.eval::<(), _>(PRELUDE).map_err(|e| e.to_string())?;
-+            for plugin in &plugins {
-+                ctx.eval::<(), _>(plugin.source.as_str())
-+                    .map_err(|e| format!("{}: {e}", plugin.name))?;
-+            }
-+            let function: Function = ctx.eval(DISPATCH).map_err(|e| e.to_string())?;
-+            let result: Option<String> = function
-+                .call((hook.to_owned(), args_json))
-+                .map_err(|e| e.to_string())?;
-+            match result {
-+                Some(text) => serde_json::from_str(&text).map_err(|e| e.to_string()),
-+                None => Ok(Json::Null),
-+            }
-+        })
++        let expression = format!(
++            "(function () {{ var h = globalThis.__oc_hooks[{hook_json}]; \
++             if (!h) return null; return h(JSON.parse({args_json})); }})()"
++        );
++        let value: JsValue = context
++            .eval(Source::from_bytes(expression.as_bytes()))
++            .map_err(|e| e.to_string())?;
++        value
++            .to_json(&mut context)
++            .map(|out| out.unwrap_or(Json::Null))
++            .map_err(|e| e.to_string())
 +    }
 +}
 +
