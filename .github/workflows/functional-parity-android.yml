@@ -141,6 +141,7 @@ jobs:
           python3 scripts/parity-http.py \
             --rust http://127.0.0.1:4098 \
             --oracle http://127.0.0.1:4099 \
+            --contract contracts/${{ inputs.version }}.json \
             --out reports/translation/${{ inputs.version }}/parity-http-android.json
 
       - name: Stop servers

@@ -60,8 +60,14 @@ def fetch(base: str, path: str, method: str = "GET", body=None) -> tuple[int, st
         return 0, f"__transport__{type(error).__name__}: {error}"
 
 
-KNOWN_DEVIATIONS = {
-    "/api/model": "model catalog is still v2.0.24 in the donor",
+KNOWN_DEVIATIONS: dict[str, str] = {}
+
+# Streaming endpoints never terminate, so the shape comparison would hang.
+SKIP_CONTRACT = {
+    "/api/event",
+    "/api/global/event",
+    "/api/session/:sessionID/event",
+    "/api/pty/:ptyID/connect",
 }
 
 
@@ -100,10 +106,34 @@ def decode(raw: str):
         return raw
 
 
+def contract_gets(path: str) -> list[str]:
+    """Every GET endpoint in the frozen contract, with params filled in."""
+    data = json.loads(Path(path).read_text())
+    out: list[str] = []
+    for endpoint in data.get("endpoints", []):
+        method = str(endpoint.get("method", "")).upper()
+        route = endpoint.get("path", "")
+        if method != "GET" or not route:
+            continue
+        if route in SKIP_CONTRACT:
+            continue
+        filled = re.sub(r"[:{][^/{}:]+[}]?", "missing", route)
+        out.append(filled)
+    # Stable order, no duplicates.
+    seen = set()
+    unique = []
+    for route in out:
+        if route not in seen:
+            seen.add(route)
+            unique.append(route)
+    return unique
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--rust", required=True)
     parser.add_argument("--oracle", required=True)
+    parser.add_argument("--contract", default="")
     parser.add_argument("--out", default="reports/translation/2.4.3/parity-http.json")
     args = parser.parse_args()
 
@@ -115,6 +145,10 @@ def main() -> int:
         ("POST", "/api/integration/__missing__/connect/external", {"methodID": "missing"}),
         ("POST", "/api/plugin/install", {}),
     ]
+    curated = len(cases)
+    if args.contract:
+        for route in contract_gets(args.contract):
+            cases.append(("GET", route, None))
 
     results = []
     for method, path, body in cases:
@@ -144,6 +178,7 @@ def main() -> int:
 
     report = {
         "case_count": len(results),
+        "curated_cases": curated,
         "status_matches": sum(item["status_match"] for item in results),
         "shape_matches": sum(item["shape_match"] for item in results),
         "known_deviations": KNOWN_DEVIATIONS,
