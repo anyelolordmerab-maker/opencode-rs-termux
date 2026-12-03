@@ -27,7 +27,7 @@ jobs:
         run: |
           rustup toolchain install 1.99.0 --profile minimal
           rustup default 1.99.0
-      - name: Fetch donor and apply ALL patches
+      - name: Fetch donor and apply overlays
         run: |
           scripts/fetch-eternal130.sh vendor/eternal130
           chmod +x scripts/verify-patches.sh
@@ -63,7 +63,7 @@ jobs:
           rustup toolchain install 1.99.0 --profile minimal
           rustup default 1.99.0
           rustup target add --toolchain 1.99.0 aarch64-linux-android
-      - name: Fetch donor and apply ALL patches
+      - name: Fetch donor and apply overlays
         run: |
           scripts/fetch-eternal130.sh vendor/eternal130
           chmod +x scripts/verify-patches.sh
@@ -101,7 +101,7 @@ jobs:
         run: |
           rustup toolchain install 1.99.0 --profile minimal --component clippy
           rustup default 1.99.0
-      - name: Fetch donor and apply ALL patches
+      - name: Fetch donor and apply overlays
         run: |
           scripts/fetch-eternal130.sh vendor/eternal130
           chmod +x scripts/verify-patches.sh

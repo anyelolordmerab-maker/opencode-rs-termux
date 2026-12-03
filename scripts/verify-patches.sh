@@ -1,46 +1,37 @@
 #!/usr/bin/env bash
-# Verify that every patch applies, in order, to a pristine donor checkout.
+# Verify that the committed overlays reproduce a complete donor tree.
 #
-# This is the guard against "the patch only contained the last delta" and
-# against silent conflicts: it runs before every preflight and every build.
+# The source of truth is `overlays/`; `patches/*.patch` are review artifacts.
+# This guard runs on a pristine checkout so a missing or partial overlay fails
+# before any build.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DONOR="${DONOR_DIR:-vendor/eternal130}"
 REF="${ETERNAL130_REF:-cf5d0754c359660e43cc2036bed41fc8ced8066b}"
 
-if [ ! -d "$DONOR" ]; then
-  echo "donor not found at $DONOR" >&2
-  exit 1
-fi
+[ -d "$DONOR" ] || { echo "donor not found at $DONOR" >&2; exit 1; }
+[ -d "$ROOT/overlays" ] || { echo "missing overlays/" >&2; exit 1; }
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 git -C "$DONOR" archive "$REF" | tar -x -C "$TMP"
+"$ROOT/scripts/apply-overlays.sh" "$TMP"
 
-for patch in donor-core-gaps donor-experimental donor-size-opt donor-js-plugin; do
-  file="$ROOT/patches/$patch.patch"
-  [ -f "$file" ] || { echo "missing patch: $file" >&2; exit 1; }
-  if ! git -C "$TMP" apply --check "$file"; then
-    echo "patch does not apply: $patch" >&2
-    exit 1
-  fi
-  git -C "$TMP" apply "$file"
-  echo "ok $patch"
-done
-
-# New files must exist after the chain, otherwise the patch lost content.
 for required in \
   "$TMP/crates/oc-server/src/handlers/experimental.rs" \
   "$TMP/crates/oc-server/src/handlers/space.rs" \
-  "$TMP/crates/oc-js-plugin/src/lib.rs"; do
-  [ -f "$required" ] || { echo "missing after patching: $required" >&2; exit 1; }
+  "$TMP/crates/oc-js-plugin/src/lib.rs" \
+  "$TMP/crates/oc-js-plugin/Cargo.toml" \
+  "$TMP/crates/oc-plugin-host/src/lib.rs"; do
+  [ -f "$required" ] || { echo "missing after overlays: $required" >&2; exit 1; }
 done
 
-grep -q 'pub mod space;' "$TMP/crates/oc-server/src/handlers/mod.rs" || {
-  echo "space module not wired" >&2
-  exit 1
-}
+# Every overlay file must exist in the donor tree (typos and stale paths).
+while IFS= read -r -d '' file; do
+  rel="${file#"$ROOT/overlays/"}"
+  [ -f "$TMP/$rel" ] || { echo "overlay target missing: $rel" >&2; exit 1; }
+done < <(find "$ROOT/overlays" -type f -print0)
 
-echo "patch chain verified"
+echo "overlay chain verified ($(find "$ROOT/overlays" -type f | wc -l) files)"

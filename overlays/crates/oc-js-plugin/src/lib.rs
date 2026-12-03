@@ -1,0 +1,104 @@
+//! Pure-Rust plugin ABI: runs JS/TS plugin sources inside the same ELF.
+//!
+//! The guest engine is Boa, a pure-Rust ECMAScript implementation, so there
+//! is no Bun subprocess, no Node runtime and no loose `.so` file. Plugins
+//! register hooks with `opencode.hook(name, fn)`; values cross the boundary
+//! as `serde_json::Value` through `JsValue::from_json` / `to_json`.
+
+use boa_engine::{Context, JsValue, Source};
+use serde_json::Value as Json;
+use std::sync::Mutex;
+
+#[derive(Debug, Clone)]
+pub struct Plugin {
+    pub name: String,
+    pub source: String,
+}
+
+#[derive(Debug)]
+pub struct JsPluginHost {
+    plugins: Mutex<Vec<Plugin>>,
+}
+
+const PRELUDE: &str = r#"
+globalThis.__oc_hooks = {};
+globalThis.opencode = {
+  hook: function (name, fn) { globalThis.__oc_hooks[name] = fn; },
+  command: { add: function (c) { globalThis.__oc_hooks['command.add'] = c; } },
+};
+"#;
+
+impl Default for JsPluginHost {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl JsPluginHost {
+    #[must_use]
+    pub fn new() -> Self {
+        Self { plugins: Mutex::new(Vec::new()) }
+    }
+
+    /// Load a plugin source. Replaces a plugin with the same name.
+    pub fn load(&self, name: &str, source: &str) -> Result<(), String> {
+        let mut plugins = self.plugins.lock().map_err(|e| e.to_string())?;
+        plugins.retain(|p| p.name != name);
+        plugins.push(Plugin { name: name.to_owned(), source: source.to_owned() });
+        Ok(())
+    }
+
+    /// Remove a loaded plugin by name (idempotent).
+    pub fn remove(&self, name: &str) {
+        if let Ok(mut plugins) = self.plugins.lock() {
+            plugins.retain(|plugin| plugin.name != name);
+        }
+    }
+
+    #[must_use]
+    pub fn loaded(&self) -> Vec<String> {
+        self.plugins
+            .lock()
+            .map(|plugins| plugins.iter().map(|p| p.name.clone()).collect())
+            .unwrap_or_default()
+    }
+
+    /// Evaluate all loaded plugins in a fresh context and dispatch one hook.
+    /// A fresh context per call gives deterministic, isolated execution.
+    pub fn dispatch(&self, hook: &str, args: &Json) -> Result<Json, String> {
+        let plugins = self.plugins.lock().map_err(|e| e.to_string())?.clone();
+        let mut context = Context::default();
+        context.eval(Source::from_bytes(PRELUDE)).map_err(|e| e.to_string())?;
+        for plugin in &plugins {
+            context
+                .eval(Source::from_bytes(plugin.source.as_str()))
+                .map_err(|e| format!("{}: {e}", plugin.name))?;
+        }
+        let hook_json = serde_json::to_string(hook).map_err(|e| e.to_string())?;
+        let args_json = serde_json::to_string(args).map_err(|e| e.to_string())?;
+        let expression = format!(
+            "(function () {{ var h = globalThis.__oc_hooks[{hook_json}]; \
+             if (!h) return null; return h(JSON.parse({args_json})); }})()"
+        );
+        let value: JsValue =
+            context.eval(Source::from_bytes(expression.as_bytes())).map_err(|e| e.to_string())?;
+        value.to_json(&mut context).map(|out| out.unwrap_or(Json::Null)).map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dispatches_a_registered_hook() {
+        let host = JsPluginHost::new();
+        host.load(
+            "demo",
+            "opencode.hook('echo', function (x) { return { value: x.value * 2 }; });",
+        )
+        .unwrap();
+        let out = host.dispatch("echo", &serde_json::json!({ "value": 21 })).unwrap();
+        assert_eq!(out["value"], 42);
+    }
+}
