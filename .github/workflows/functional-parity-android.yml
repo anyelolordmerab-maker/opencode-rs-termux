@@ -145,6 +145,14 @@ jobs:
             ${{ inputs.mutating && '--mutating' || '' }} \
             --out reports/translation/${{ inputs.version }}/parity-http-android.json
 
+      - name: Render parity matrix
+        if: always()
+        run: |
+          python3 scripts/parity-report.py \
+            reports/translation/${{ inputs.version }}/parity-http-android.json \
+            --out reports/translation/${{ inputs.version }}/PARITY-MATRIX.md \
+            || true
+
       - name: Stop servers
         if: always()
         run: |
