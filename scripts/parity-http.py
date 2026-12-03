@@ -106,26 +106,27 @@ def decode(raw: str):
         return raw
 
 
-def contract_gets(path: str) -> list[str]:
+def contract_cases(path: str, mutating: bool) -> list[tuple[str, str]]:
     """Every GET endpoint in the frozen contract, with params filled in."""
     data = json.loads(Path(path).read_text())
-    out: list[str] = []
+    out: list[tuple[str, str]] = []
     for endpoint in data.get("endpoints", []):
         method = str(endpoint.get("method", "")).upper()
         route = endpoint.get("path", "")
-        if method != "GET" or not route:
+        if not route:
+            continue
+        if method != "GET" and not mutating:
             continue
         if route in SKIP_CONTRACT:
             continue
         filled = re.sub(r"[:{][^/{}:]+[}]?", "missing", route)
-        out.append(filled)
-    # Stable order, no duplicates.
+        out.append((method, filled))
     seen = set()
     unique = []
-    for route in out:
-        if route not in seen:
-            seen.add(route)
-            unique.append(route)
+    for case in out:
+        if case not in seen:
+            seen.add(case)
+            unique.append(case)
     return unique
 
 
@@ -134,6 +135,11 @@ def main() -> int:
     parser.add_argument("--rust", required=True)
     parser.add_argument("--oracle", required=True)
     parser.add_argument("--contract", default="")
+    parser.add_argument(
+        "--mutating",
+        action="store_true",
+        help="also probe POST/PUT/PATCH/DELETE with an empty JSON body",
+    )
     parser.add_argument("--out", default="reports/translation/2.4.3/parity-http.json")
     args = parser.parse_args()
 
@@ -147,8 +153,8 @@ def main() -> int:
     ]
     curated = len(cases)
     if args.contract:
-        for route in contract_gets(args.contract):
-            cases.append(("GET", route, None))
+        for method, route in contract_cases(args.contract, args.mutating):
+            body = None if method == "GET" else {}
 
     results = []
     for method, path, body in cases:

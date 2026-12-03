@@ -650,7 +650,7 @@ index 7943153..83ca4e6 100644
  }
  
 diff --git a/crates/oc-schema/src/model.rs b/crates/oc-schema/src/model.rs
-index 81ef02f..5dacca9 100644
+index 81ef02f..c8073d4 100644
 --- a/crates/oc-schema/src/model.rs
 +++ b/crates/oc-schema/src/model.rs
 @@ -103,6 +103,10 @@ pub struct Capabilities {
@@ -682,6 +682,14 @@ index 81ef02f..5dacca9 100644
      pub capabilities: Capabilities,
      pub variants: Vec<Variant>,
      pub time: ModelTime,
+@@ -231,6 +239,7 @@ impl Info {
+     /// `Model.Info.default` — a permissive placeholder model entry.
+     pub fn default_for(provider_id: ProviderId, id: ModelId) -> Self {
+         Self {
++            kind: None,
+             id: id.clone(),
+             model_id: id.clone(),
+             provider_id,
 diff --git a/crates/oc-server/Cargo.toml b/crates/oc-server/Cargo.toml
 index bde5a91..815ac47 100644
 --- a/crates/oc-server/Cargo.toml
