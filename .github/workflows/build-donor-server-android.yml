@@ -65,7 +65,8 @@ jobs:
       - name: Apply Android donor patches
         run: |
           set -euo pipefail
-          chmod +x scripts/patch-donor-android.sh
+          chmod +x scripts/verify-patches.sh scripts/patch-donor-android.sh
+          DONOR_DIR=vendor/eternal130 scripts/verify-patches.sh
           scripts/patch-donor-android.sh vendor/eternal130
 
       - name: Configure cross compilation

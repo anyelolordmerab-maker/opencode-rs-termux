@@ -58,6 +58,8 @@ jobs:
       - name: Build Android ELF with all Rust patches
         run: |
           set -euo pipefail
+          chmod +x scripts/verify-patches.sh
+          DONOR_DIR=vendor/eternal130 scripts/verify-patches.sh
           scripts/build-termux-elf.sh --out "$PWD/dist"
           scripts/verify-elf.sh "$PWD/dist/opencode-rust-android"
 

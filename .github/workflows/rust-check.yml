@@ -30,6 +30,8 @@ jobs:
       - name: Fetch donor and apply ALL patches
         run: |
           scripts/fetch-eternal130.sh vendor/eternal130
+          chmod +x scripts/verify-patches.sh
+          DONOR_DIR=vendor/eternal130 scripts/verify-patches.sh
           scripts/patch-donor-android.sh vendor/eternal130
       - name: Check host (all crates, all targets)
         run: |
@@ -60,6 +62,8 @@ jobs:
       - name: Fetch donor and apply ALL patches
         run: |
           scripts/fetch-eternal130.sh vendor/eternal130
+          chmod +x scripts/verify-patches.sh
+          DONOR_DIR=vendor/eternal130 scripts/verify-patches.sh
           scripts/patch-donor-android.sh vendor/eternal130
       - name: Check Android (all crates, all targets)
         run: |
@@ -78,6 +82,36 @@ jobs:
             /tmp/check-android.json
             /tmp/check-android.summary
             /tmp/check-android.err
+          if-no-files-found: warn
+
+  clippy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: |
+          rustup toolchain install 1.99.0 --profile minimal --component clippy
+          rustup default 1.99.0
+      - name: Fetch donor and apply ALL patches
+        run: |
+          scripts/fetch-eternal130.sh vendor/eternal130
+          chmod +x scripts/verify-patches.sh
+          DONOR_DIR=vendor/eternal130 scripts/verify-patches.sh
+          scripts/patch-donor-android.sh vendor/eternal130
+      - name: Clippy audit (report, non-blocking)
+        run: |
+          cd vendor/eternal130
+          cargo clippy --workspace --all-targets --message-format=json > /tmp/clippy.json 2>/tmp/clippy.err || true
+          python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/clippy.json || true
+      - name: Upload clippy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clippy-report
+          path: |
+            /tmp/clippy.json
+            /tmp/clippy.summary
           if-no-files-found: warn
 
   gate:

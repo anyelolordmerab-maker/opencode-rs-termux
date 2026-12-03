@@ -1,6 +1,6 @@
 diff --git a/crates/oc-server/src/handlers/experimental.rs b/crates/oc-server/src/handlers/experimental.rs
 new file mode 100644
-index 0000000..c32e68d
+index 0000000..7b9c14f
 --- /dev/null
 +++ b/crates/oc-server/src/handlers/experimental.rs
 @@ -0,0 +1,763 @@
@@ -13,7 +13,7 @@ index 0000000..c32e68d
 +
 +use axum::extract::{Path, State};
 +use axum::http::StatusCode;
-+use axum::response::Response;
++use axum::response::{IntoResponse, Response};
 +use serde_json::{json, Value};
 +use std::collections::HashMap;
 +use std::path::PathBuf;
@@ -805,10 +805,10 @@ index c42484b..13f8025 100644
  
 diff --git a/crates/oc-server/src/handlers/space.rs b/crates/oc-server/src/handlers/space.rs
 new file mode 100644
-index 0000000..b9bcbf4
+index 0000000..c3b6a71
 --- /dev/null
 +++ b/crates/oc-server/src/handlers/space.rs
-@@ -0,0 +1,407 @@
+@@ -0,0 +1,435 @@
 +//! Experimental spaces: revisioned key/value sync (2.4.3 `Space` protocol).
 +//!
 +//! Durable state lives in `$XDG_DATA_HOME/opencode/experimental/space.json`.
@@ -927,12 +927,17 @@ index 0000000..b9bcbf4
 +    Some(out)
 +}
 +
-+/// Cursor layout: `1.<epoch>.<revision>.<offset>.<hex space>.<snapshot|delta>`.
++/// Cursor layout: `1.<epoch>.<revision>.<hex after-key>.<hex space>.<kind>`.
++///
++/// Pagination is **key-based**, not offset-based: a concurrent insert must not
++/// shift the window and make a client skip an entry. `revision` is the
++/// watermark: a snapshot stays a snapshot until drained, then the final cursor
++/// is a delta from the watermark, so later writes are delivered exactly once.
 +#[derive(Debug, Clone)]
 +struct Cursor {
 +    epoch: String,
 +    revision: u64,
-+    offset: usize,
++    after: Option<String>,
 +    space: String,
 +    snapshot: bool,
 +}
@@ -942,7 +947,7 @@ index 0000000..b9bcbf4
 +        "1.{}.{}.{}.{}.{}",
 +        cursor.epoch,
 +        cursor.revision,
-+        cursor.offset,
++        hex(cursor.after.as_deref().unwrap_or("")),
 +        hex(&cursor.space),
 +        if cursor.snapshot { "snapshot" } else { "delta" }
 +    )
@@ -955,14 +960,14 @@ index 0000000..b9bcbf4
 +    }
 +    let epoch = parts.next()?.to_owned();
 +    let revision = parts.next()?.parse().ok()?;
-+    let offset = parts.next()?.parse().ok()?;
++    let after = unhex(parts.next()?).filter(|key| !key.is_empty());
 +    let space = unhex(parts.next()?)?;
 +    let snapshot = match parts.next()? {
 +        "snapshot" => true,
 +        "delta" => false,
 +        _ => return None,
 +    };
-+    Some(Cursor { epoch, revision, offset, space, snapshot })
++    Some(Cursor { epoch, revision, after, space, snapshot })
 +}
 +
 +#[derive(Debug, Deserialize)]
@@ -1090,26 +1095,31 @@ index 0000000..b9bcbf4
 +        }
 +        let empty = SpaceState::default();
 +        let state = guard.spaces.get(&space).unwrap_or(&empty);
-+        let decoded = cursor
-+            .as_deref()
-+            .and_then(decode_cursor)
-+            .filter(|c| c.epoch == guard.epoch && c.space == space && c.revision <= state.revision);
++        let decoded = cursor.as_deref().and_then(decode_cursor).filter(|cursor| {
++            cursor.epoch == guard.epoch
++                && cursor.space == space
++                && cursor.revision <= state.revision
++        });
 +
-+        // Delta when the cursor is usable; otherwise a snapshot.
-+        let (is_snapshot, from_revision, offset) = match &decoded {
-+            Some(cursor) if !cursor.snapshot => (false, cursor.revision, 0),
-+            Some(cursor) => (true, 0, cursor.offset),
-+            None => (true, 0, 0),
++        // Valid delta cursor: continue from its watermark. Valid snapshot
++        // cursor: keep scanning by key. Anything else starts a snapshot at
++        // the current revision.
++        let (is_snapshot, watermark, after) = match &decoded {
++            Some(cursor) => (cursor.snapshot, cursor.revision, cursor.after.clone()),
++            None => (true, state.revision, None),
 +        };
 +
 +        let mut entries: Vec<(String, String)> = Vec::new();
 +        let mut deleted: Vec<String> = Vec::new();
 +        for (key, value) in &state.keys {
++            if after.as_deref().is_some_and(|after| key.as_str() <= after) {
++                continue;
++            }
 +            if is_snapshot {
 +                if let Some(text) = &value.value {
 +                    entries.push((key.clone(), text.clone()));
 +                }
-+            } else if value.revision > from_revision {
++            } else if value.revision > watermark {
 +                match &value.value {
 +                    Some(text) => entries.push((key.clone(), text.clone())),
 +                    None => deleted.push(key.clone()),
@@ -1117,29 +1127,47 @@ index 0000000..b9bcbf4
 +            }
 +        }
 +        let total = entries.len() + deleted.len();
-+        let skip = offset.min(total);
-+        let take = (total - skip).min(budget);
++        let take = total.min(budget);
++        budget -= take;
++        let last_key = if take == 0 {
++            after.clone()
++        } else if take <= entries.len() {
++            Some(entries[take - 1].0.clone())
++        } else {
++            Some(deleted[take - entries.len() - 1].clone())
++        };
++        let more = take < total;
++
 +        let mut page_entries = Vec::new();
 +        let mut page_deleted = Vec::new();
-+        for index in skip..skip + take {
-+            if index < entries.len() {
-+                let (key, value) = &entries[index];
-+                page_entries.push(json!({ "key": key, "value": value }));
-+            } else {
-+                page_deleted.push(json!(deleted[index - entries.len()]));
++        for (key, value) in entries.iter().take(take) {
++            page_entries.push(json!({ "key": key, "value": value }));
++        }
++        if !is_snapshot {
++            for key in deleted.iter().take(take.saturating_sub(page_entries.len())) {
++                page_deleted.push(json!(key));
 +            }
 +        }
-+        budget -= take;
 +
-+        let consumed = skip + take;
-+        let more = consumed < total;
-+        let cursor_out = encode_cursor(&Cursor {
-+            epoch: guard.epoch.clone(),
-+            revision: if is_snapshot { state.revision } else { state.revision },
-+            offset: consumed,
-+            space: space.clone(),
-+            snapshot: is_snapshot,
-+        });
++        let cursor_out = if more {
++            encode_cursor(&Cursor {
++                epoch: guard.epoch.clone(),
++                revision: watermark,
++                after: last_key,
++                space: space.clone(),
++                snapshot: is_snapshot,
++            })
++        } else {
++            // Drained: next sync is a delta from the watermark (snapshot) or
++            // from the current revision (delta). The lock makes this stable.
++            encode_cursor(&Cursor {
++                epoch: guard.epoch.clone(),
++                revision: if is_snapshot { watermark } else { state.revision },
++                after: None,
++                space: space.clone(),
++                snapshot: false,
++            })
++        };
 +        let mut page = json!({
 +            "type": if is_snapshot { "snapshot" } else { "delta" },
 +            "space": space,
