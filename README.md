@@ -6,6 +6,7 @@ future upstream versions.
 ## Start here
 
 - **Frozen target:** `reports/FREEZE-2.4.3.md` and `versions/2.4.3.lock.json`
+- **Source-code coverage audit:** `reports/SOURCE-CODE-COVERAGE.md`
 - **Coverage audit (v2.4.3 vs Rust repos):** `reports/COVERAGE-AUDIT.md`
 - **Reproducible rewrite recipe (any version):** `rust/docs/REWRITE-PIPELINE.md`
 - **Community donor integration:** `rust/docs/COMMUNITY-RUST-INTEGRATION.md`
