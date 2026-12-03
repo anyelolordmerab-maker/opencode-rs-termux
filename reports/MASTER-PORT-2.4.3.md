@@ -85,7 +85,7 @@ Rutas verificadas que importan:
 | OpenTUI | repo `anomalyco/opentui` tag **v0.9.9** — `native/build.zig` |
 
 Receta local ya validada para OpenTUI en bionic (copiada al repo en
-`vendor/opentui-recipe/`):
+`recipes/opentui/`):
 `build-opentui-android-099.sh`, `patch-099-static.py`, `required-symbols-099.txt`.
 
 ---
@@ -135,7 +135,7 @@ spawnear otro ejecutable.
 1. Compilar **OpenTUI 0.9.9** para `aarch64-linux-android` (estático):
 
 ```bash
-cd vendor/opentui-recipe
+cd recipes/opentui
 REPO_ROOT="$PWD" OUT_LIB="$PWD/libopentui.android-arm64.a" \
   ./build-opentui-android-099.sh
 ```
@@ -216,7 +216,7 @@ scripts/parity-report.py       # matriz PASS/SHAPE/FAIL
 scripts/fetch-termux-rootfs.py # rootfs OCI sin Docker
 scripts/apply-overlays.sh      # overlays -> donante
 scripts/verify-patches.sh      # valida overlays sobre árbol limpio
-vendor/opentui-recipe/         # receta OpenTUI 0.9.9 bionic
+recipes/opentui/         # receta OpenTUI 0.9.9 bionic
 .github/workflows/             # rust-check, parity, build
 reports/MISSING-RUST.md        # lista canónica
 reports/RUST-RISKS.md          # causas raíz y riesgos
@@ -289,7 +289,7 @@ TAREA
    SQLite y migraciones 2.4.3, PTY/process-daemon, MCP+OAuth, Code Mode, tools y
    permisos, LSP, snapshots/worktrees, ACP.
 6. Integra el CLI/TUI oficial: compila OpenTUI 0.9.9 estático para
-   aarch64-linux-android con `vendor/opentui-recipe/build-opentui-android-099.sh`,
+   aarch64-linux-android con `recipes/opentui/build-opentui-android-099.sh`,
    enlaza `packages/cli-rs` 2.4.3 y arranca el server in-process en el mismo ELF.
 7. Entrega también los comandos exactos de verificación y un checklist de
    aceptación por fase. No inventes APIs: cada forma debe citar la ruta TS que la

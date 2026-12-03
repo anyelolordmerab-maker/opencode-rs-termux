@@ -45,11 +45,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          chmod +x vendor/opentui-recipe/*.sh
+          chmod +x recipes/opentui/*.sh
           OPENTUI_REF="${{ inputs.opentui_ref }}" \
           WORK_DIR="$RUNNER_TEMP/opentui-build" \
           OUT_LIB="$PWD/dist/libopentui.android-arm64.a" \
-          vendor/opentui-recipe/build-opentui-android-099.sh
+          recipes/opentui/build-opentui-android-099.sh
 
       - name: Verify artifact
         run: |

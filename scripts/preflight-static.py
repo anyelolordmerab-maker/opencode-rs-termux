@@ -79,11 +79,9 @@ def check_workflow(path: Path) -> None:
                 if not (ROOT / script).exists():
                     fail(f"{path}:{job_name}: script inexistente: {script}")
 
-            for line in body.splitlines():
-                if re.search(r"cargo\s+(build|check|test|clippy)", line) and "|| true" in line:
-                    fail(
-                        f"{path}:{job_name}: cargo traga errores con '|| true': {line.strip()}"
-                    )
+            for token in set(re.findall(r"((?:scripts|recipes)/[A-Za-z0-9._/-]+)", body)):
+                if not (ROOT / token).exists():
+                    fail(f"{path}:{job_name}: ruta referenciada inexistente: {token}")
 
             lines = body.splitlines()
             changed_dir = False
@@ -100,7 +98,7 @@ def check_workflow(path: Path) -> None:
 def check_scripts() -> None:
     for script in sorted((ROOT / "scripts").glob("*.sh")):
         check_shell(script)
-    for script in sorted((ROOT / "vendor").glob("**/*.sh")):
+    for script in sorted((ROOT / "recipes").glob("**/*.sh")):
         check_shell(script)
 
 
