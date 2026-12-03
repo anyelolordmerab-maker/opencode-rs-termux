@@ -40,8 +40,8 @@ scripts/freeze-version.sh "$VERSION" --base "$BASE_VERSION" \
 
 Escribe `contracts/<version>.json` y `versions/<version>.lock.json` con commit
 upstream, SHA-256 del contrato, conteos, commit del donante y artefacto Android.
-Ese lock es la fuente de verdad; ninguna corrida posterior puede usar otro
-commit sin cambiar el lock.
+Ese lock es la fuente de verdad. Si ya existe, el script sólo verifica y sale;
+para re-congelar a propósito hay que pasar `--force`.
 
 ## 2. Extraer el contrato de la versión nueva
 
