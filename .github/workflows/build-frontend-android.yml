@@ -62,9 +62,19 @@ jobs:
             "https://raw.githubusercontent.com/anomalyco/opentui/v0.9.9/packages/native/include/opentui.h"
           ls -lh opentui-lib
           cd vendor/cli-rs/packages/cli-rs
-          if ! grep -q '^\[patch.crates-io\]' Cargo.toml; then
-            printf '\n[patch.crates-io]\nopentui-sys = { path = "../../../opentui-sys" }\n' >> Cargo.toml
-          fi
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("Cargo.toml")
+          text = manifest.read_text()
+          if "opentui-sys = { path" not in text:
+              text = text.replace(
+                  "[patch.crates-io]\n",
+                  '[patch.crates-io]\nopentui-sys = { path = "../../../opentui-sys" }\n',
+                  1,
+              )
+              manifest.write_text(text)
+          print("opentui-sys patch:", "opentui-sys = { path" in manifest.read_text())
+          PY
           tail -4 Cargo.toml
 
       - name: Verify cli-rs layout (fail fast)
