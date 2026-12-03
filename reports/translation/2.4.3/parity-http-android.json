@@ -1,0 +1,573 @@
+{
+  "case_count": 23,
+  "curated_cases": 23,
+  "status_matches": 22,
+  "shape_matches": 15,
+  "known_deviations": {},
+  "results": [
+    {
+      "method": "GET",
+      "path": "/api/info",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": false,
+      "rust_shape": {
+        "capabilities": {
+          "persistentPty": "bool"
+        },
+        "hostname": "localhost",
+        "paths": {
+          "tmp": "path"
+        },
+        "pid": "number",
+        "urls": [
+          "url"
+        ],
+        "version": "2.0.24"
+      },
+      "oracle_shape": {
+        "capabilities": {
+          "persistentPty": "bool"
+        },
+        "hostname": "runnervmdxvd2",
+        "paths": {
+          "tmp": "path"
+        },
+        "pid": "number",
+        "urls": [
+          "url"
+        ],
+        "version": "2.4.3"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/config",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": [
+        {
+          "path": "path",
+          "type": "directory"
+        }
+      ],
+      "oracle_shape": [
+        {
+          "path": "path",
+          "type": "directory"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/config/provider",
+      "rust_status": 404,
+      "oracle_status": 404,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": "",
+      "oracle_shape": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/project",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": false,
+      "rust_shape": [],
+      "oracle_shape": [
+        {
+          "canonical": "path",
+          "id": "hex",
+          "sandboxes": [],
+          "time": {
+            "active": "number",
+            "created": "number",
+            "updated": "number"
+          },
+          "vcs": "git"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/provider",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": false,
+      "rust_shape": {
+        "data": [
+          {
+            "activation": "enabled",
+            "id": "opencode",
+            "integrationID": "opencode",
+            "name": "OpenCode",
+            "package": "aisdk:",
+            "settings": {
+              "apiKey": "public"
+            }
+          }
+        ],
+        "location": {
+          "directory": "path"
+        }
+      },
+      "oracle_shape": {
+        "data": [
+          {
+            "activation": "enabled",
+            "id": "opencode",
+            "integrationID": "opencode",
+            "name": "OpenCode",
+            "package": "@opencode/ai/providers/openai-compatible",
+            "settings": {
+              "apiKey": "public",
+              "baseURL": "url"
+            }
+          }
+        ],
+        "location": {
+          "directory": "path"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/model",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": false,
+      "rust_shape": {
+        "data": [
+          {
+            "capabilities": {
+              "input": [
+                "text"
+              ],
+              "output": [
+                "text"
+              ],
+              "temperature": "bool",
+              "tools": "bool"
+            },
+            "cost": [
+              {
+                "cache": {
+                  "read": "number",
+                  "write": "number"
+                },
+                "input": "number",
+                "output": "number"
+              }
+            ],
+            "enabled": "bool",
+            "id": "seaglass-alpha-free",
+            "limit": {
+              "context": "number",
+              "output": "number"
+            },
+            "modelID": "seaglass-alpha-free",
+            "name": "Seaglass Alpha Free",
+            "package": "@opencode/ai/providers/openai-compatible",
+            "providerID": "opencode",
+            "settings": {
+              "apiKey": "public",
+              "baseURL": "url",
+              "provider": "opencode"
+            },
+            "status": "active",
+            "time": {
+              "released": "number"
+            },
+            "type": "chat",
+            "variants": [
+              {
+                "id": "minimal",
+                "settings": {
+                  "reasoningEffort": "minimal"
+                }
+              }
+            ]
+          }
+        ],
+        "location": {
+          "directory": "path"
+        }
+      },
+      "oracle_shape": {
+        "data": [
+          {
+            "capabilities": {
+              "input": [
+                "text"
+              ],
+              "output": [
+                "text"
+              ],
+              "temperature": "bool",
+              "tools": "bool"
+            },
+            "compatibility": {
+              "reasoningField": "reasoning_content"
+            },
+            "cost": [
+              {
+                "cache": {
+                  "read": "number",
+                  "write": "number"
+                },
+                "input": "number",
+                "output": "number"
+              }
+            ],
+            "enabled": "bool",
+            "family": "big-pickle",
+            "id": "big-pickle",
+            "limit": {
+              "context": "number",
+              "input": "number",
+              "output": "number"
+            },
+            "modelID": "big-pickle",
+            "name": "Big Pickle",
+            "package": "@opencode/ai/providers/openai-compatible",
+            "providerID": "opencode",
+            "settings": {
+              "apiKey": "public",
+              "baseURL": "url",
+              "provider": "opencode"
+            },
+            "status": "active",
+            "time": {
+              "released": "number"
+            },
+            "type": "chat",
+            "variants": []
+          }
+        ],
+        "location": {
+          "directory": "path"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/session",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": {
+        "cursor": {
+          "next": "null",
+          "previous": "null"
+        },
+        "data": []
+      },
+      "oracle_shape": {
+        "cursor": {
+          "next": "null",
+          "previous": "null"
+        },
+        "data": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/message",
+      "rust_status": 404,
+      "oracle_status": 404,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": "",
+      "oracle_shape": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/tool",
+      "rust_status": 404,
+      "oracle_status": 404,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": "",
+      "oracle_shape": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/mcp",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": {
+        "data": [],
+        "location": {
+          "directory": "path"
+        }
+      },
+      "oracle_shape": {
+        "data": [],
+        "location": {
+          "directory": "path"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/permission",
+      "rust_status": 404,
+      "oracle_status": 404,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": "",
+      "oracle_shape": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/plugin",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": false,
+      "rust_shape": {
+        "data": [],
+        "location": {
+          "directory": "path"
+        }
+      },
+      "oracle_shape": {
+        "data": [
+          {
+            "features": {
+              "server": "bool"
+            },
+            "id": "opencode.tool.input.repair",
+            "source": {
+              "type": "builtin"
+            },
+            "state": {
+              "status": "active"
+            }
+          }
+        ],
+        "location": {
+          "directory": "path"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/plugin/gui?id=__missing__",
+      "rust_status": 404,
+      "oracle_status": 404,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": {
+        "_tag": "PluginNotFoundError",
+        "message": "message",
+        "pluginID": "__missing__"
+      },
+      "oracle_shape": {
+        "_tag": "PluginNotFoundError",
+        "message": "message",
+        "pluginID": "__missing__"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/debug/location",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": [
+        {
+          "directory": "path"
+        }
+      ],
+      "oracle_shape": [
+        {
+          "directory": "path"
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/integration",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": {
+        "data": [
+          {
+            "connections": [],
+            "id": "302ai",
+            "methods": [
+              {
+                "type": "key"
+              }
+            ],
+            "name": "302.AI"
+          }
+        ],
+        "location": {
+          "directory": "path"
+        }
+      },
+      "oracle_shape": {
+        "data": [
+          {
+            "connections": [],
+            "id": "302ai",
+            "methods": [
+              {
+                "type": "key"
+              }
+            ],
+            "name": "302.AI"
+          }
+        ],
+        "location": {
+          "directory": "path"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/artifact",
+      "rust_status": 404,
+      "oracle_status": 404,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": "",
+      "oracle_shape": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/experimental/artifact",
+      "rust_status": 404,
+      "oracle_status": 404,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": "",
+      "oracle_shape": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/experimental/machine",
+      "rust_status": 403,
+      "oracle_status": 403,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": {
+        "_tag": "ForbiddenError",
+        "message": "message"
+      },
+      "oracle_shape": {
+        "_tag": "ForbiddenError",
+        "message": "message"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/experimental/usage/limits",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": false,
+      "rust_shape": {
+        "data": "null",
+        "location": {
+          "directory": "."
+        }
+      },
+      "oracle_shape": {
+        "data": "null",
+        "location": {
+          "directory": "path"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/experimental/flag",
+      "rust_status": 200,
+      "oracle_status": 200,
+      "status_match": true,
+      "shape_match": false,
+      "rust_shape": {
+        "data": {
+          "full_codemode": "bool"
+        },
+        "location": {
+          "directory": "."
+        }
+      },
+      "oracle_shape": {
+        "data": {
+          "full_codemode": "bool"
+        },
+        "location": {
+          "directory": "path"
+        }
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/permission/saved/__missing__",
+      "rust_status": 404,
+      "oracle_status": 404,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": {
+        "_tag": "PermissionSavedNotFoundError",
+        "id": "__missing__",
+        "message": "message"
+      },
+      "oracle_shape": {
+        "_tag": "PermissionSavedNotFoundError",
+        "id": "__missing__",
+        "message": "message"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/integration/__missing__/connect/external",
+      "rust_status": 404,
+      "oracle_status": 404,
+      "status_match": true,
+      "shape_match": true,
+      "rust_shape": {
+        "_tag": "IntegrationNotFoundError",
+        "integrationID": "__missing__",
+        "message": "message"
+      },
+      "oracle_shape": {
+        "_tag": "IntegrationNotFoundError",
+        "integrationID": "__missing__",
+        "message": "message"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/plugin/install",
+      "rust_status": 400,
+      "oracle_status": 404,
+      "status_match": false,
+      "shape_match": false,
+      "rust_shape": {
+        "_tag": "InvalidRequestError",
+        "kind": "Payload",
+        "message": "message"
+      },
+      "oracle_shape": ""
+    }
+  ]
+}

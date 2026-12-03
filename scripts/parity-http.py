@@ -72,6 +72,10 @@ SKIP_CONTRACT = {
 
 
 def shape(value, key=None):
+    if isinstance(value, str) and key in {"hostname", "version"}:
+        return "string"
+    if isinstance(value, str) and key == "directory":
+        return "path"
     if key == "message" and isinstance(value, str):
         return "message"
     if isinstance(value, dict):
