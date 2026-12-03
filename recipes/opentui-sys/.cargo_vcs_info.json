@@ -1,0 +1,6 @@
+{
+  "git": {
+    "sha1": "c93d6f5a57c6d206399d2506aa7e05153b88ffd5"
+  },
+  "path_in_vcs": "packages/rust/crates/opentui-sys"
+}
