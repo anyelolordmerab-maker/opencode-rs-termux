@@ -425,6 +425,7 @@ async fn subscribe(
         return Err(invalid("spaces must contain 1 to 100 entries"));
     }
     let mut guard = state.spaces.lock();
+    let epoch = guard.epoch.clone();
     let stream = guard.subscriptions.entry(payload.stream).or_default();
     for entry in &payload.spaces {
         let Some(space) = entry.get("space").and_then(Value::as_str) else {
@@ -437,7 +438,7 @@ async fn subscribe(
             .get("cursor")
             .and_then(Value::as_str)
             .and_then(decode_cursor)
-            .filter(|cursor| cursor.epoch == guard.epoch && cursor.space == space)
+            .filter(|cursor| cursor.epoch == epoch && cursor.space == space)
             .map(|cursor| cursor.revision)
             .unwrap_or(0);
         stream.insert(space.to_owned(), revision);

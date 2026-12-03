@@ -246,6 +246,7 @@ async fn info(State(state): State<SharedState>) -> Result<Response, ApiError> {
 }
 
 async fn register(
+    State(state): State<SharedState>,
     Path(params): Path<BTreeMap<String, String>>,
     axum::Json(body): axum::Json<Value>,
 ) -> Result<Response, ApiError> {
@@ -325,6 +326,7 @@ async fn register(
 }
 
 async fn patch_device(
+    State(state): State<SharedState>,
     Path(params): Path<BTreeMap<String, String>>,
     axum::Json(body): axum::Json<Value>,
 ) -> Result<Response, ApiError> {
@@ -351,7 +353,10 @@ async fn patch_device(
     Ok(axum::Json(json!({ "data": device })).into_response())
 }
 
-async fn delete_device(Path(params): Path<BTreeMap<String, String>>) -> Result<Response, ApiError> {
+async fn delete_device(
+    State(state): State<SharedState>,
+    Path(params): Path<BTreeMap<String, String>>,
+) -> Result<Response, ApiError> {
     let id = params
         .get("deviceID")
         .cloned()
@@ -363,6 +368,7 @@ async fn delete_device(Path(params): Path<BTreeMap<String, String>>) -> Result<R
 }
 
 async fn device_bell(
+    State(state): State<SharedState>,
     Path(params): Path<BTreeMap<String, String>>,
     axum::Json(body): axum::Json<Value>,
 ) -> Result<Response, ApiError> {
@@ -386,6 +392,7 @@ async fn device_bell(
 }
 
 async fn clear_device_bell(
+    State(state): State<SharedState>,
     Path(params): Path<BTreeMap<String, String>>,
 ) -> Result<Response, ApiError> {
     let device_id = params
@@ -406,6 +413,7 @@ async fn clear_device_bell(
 }
 
 async fn session_bell(
+    State(state): State<SharedState>,
     Path(params): Path<BTreeMap<String, String>>,
     axum::Json(body): axum::Json<Value>,
 ) -> Result<Response, ApiError> {
@@ -421,6 +429,7 @@ async fn session_bell(
 }
 
 async fn clear_session_bell(
+    State(state): State<SharedState>,
     Path(params): Path<BTreeMap<String, String>>,
 ) -> Result<Response, ApiError> {
     let session_id = params
@@ -433,7 +442,10 @@ async fn clear_session_bell(
     Ok(no_content())
 }
 
-async fn update_settings(axum::Json(body): axum::Json<Value>) -> Result<Response, ApiError> {
+async fn update_settings(
+    State(state): State<SharedState>,
+    axum::Json(body): axum::Json<Value>,
+) -> Result<Response, ApiError> {
     let settings = settings(&body)?;
     let mut guard = state.push.lock();
     guard.settings = settings.clone();

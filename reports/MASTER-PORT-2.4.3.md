@@ -78,7 +78,7 @@ Rutas verificadas que importan:
 | Sesiones/mensajes | `packages/core/src/session/**` |
 | Herramientas | `packages/core/src/tool/**` |
 | MCP/OAuth/Auth | `packages/core/src/mcp/**`, `packages/core/src/oauth/**`, `packages/cli-rs/crates/cli/src/commands/auth.rs` |
-| Code Mode | `packages/core/src/codemode/**` |
+| Code Mode | `packages/codemode/**` |
 | LSP | `packages/schema/src/lsp-event.ts` |
 | Snapshots/worktrees | `packages/core/src/snapshot*`, `packages/core/src/worktree*` |
 | CLI/TUI oficial en Rust | `packages/cli-rs/crates/{cli,tui,ui,api,api-types,plugin,plugin-abi,acp,store,service,util,local,mini,drive,latex,mermaid,parity}` |
@@ -119,11 +119,11 @@ spawnear otro ejecutable.
 | `/api/project` descubre el cwd | `packages/core/src/project*.ts` | `overlays/crates/oc-server/src/handlers/project.rs` | idem |
 | `/api/plugin/install` → 404 | protocolo 2.4.3 | `misc.rs`/router | status 404 |
 | Barrido de las 85 GET + mutante | contrato local | workflow + `parity-http.py` | matriz completa |
-| SSE: orden, payload, `Last-Event-ID`, gzip | `packages/core/src/session/event*.ts`, `packages/server/src/**/event*` | `oc-server` (event bus) | suite SSE |
+| SSE: orden, payload, `Last-Event-ID`, gzip | `packages/core/src/session/event.ts`, `packages/core/src/session/projector.ts` | `oc-server` (event bus) | suite SSE |
 | SQLite: migraciones 2.4.3 y DB bidireccional | `packages/core/src/database/**` | `oc-core` storage | suite DB |
-| PTY/process-daemon | `packages/process-daemon/**` (39 `.rs`) + `packages/core/src/pty*` | `oc-pty` | suite PTY |
+| PTY/process-daemon | `packages/process-daemon/**` (**ya es Rust**, 63 archivos) — vendorizar, no reescribir; ojo `libghostty-vt` estático | `oc-pty` | suite PTY |
 | MCP stdio/HTTP/SSE + OAuth | `packages/core/src/mcp/**` | `oc-core`/`oc-server` | suite MCP |
-| Code Mode sandbox | `packages/core/src/codemode/**` | `oc-core/src/tool/codemode.rs` | suite Code Mode |
+| Code Mode sandbox | `packages/codemode/**` | `oc-core/src/tool/codemode.rs` | suite Code Mode |
 | Auth (login/logout, refresh, external) | `packages/cli-rs/crates/cli/src/commands/auth.rs` y `packages/core/src/oauth/**` | `oc-cli`/`oc-core` | comandos y API |
 | Tools y permisos | `packages/core/src/tool/**` | `oc-core/src/tool/**` | suite tools |
 | LSP/formatters | `packages/schema/src/lsp-event.ts` | `oc-core`/`oc-cli` | suite LSP |
@@ -161,6 +161,12 @@ REPO_ROOT="$PWD" OUT_LIB="$PWD/libopentui.android-arm64.a" \
 - `tar.zst` + `.sha256`; medir tamaño y RAM en qemu y en el teléfono.
 
 ---
+
+## 4.5 Suites de paridad del CLI/TUI oficial
+
+`packages/cli-rs` ya trae `parity:cli`, `parity:pty`, `check:drift` y
+`parity/deviations/`; usarlas como aceptación del frente, además de la matriz
+HTTP del server.
 
 ## 5. Plan de ejecución (orden estricto)
 

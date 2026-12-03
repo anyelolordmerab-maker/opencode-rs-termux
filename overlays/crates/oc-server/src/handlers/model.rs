@@ -101,6 +101,10 @@ fn model_json(
 ) -> Value {
     let mut value = serde_json::to_value(model).unwrap_or_else(|_| json!({}));
     oc_core::provider_catalog::model_shape::normalize(&mut value);
+    // 2.4.3 `Model.Info` has no `variants` key (additionalProperties=false).
+    if let Some(object) = value.as_object_mut() {
+        object.remove("variants");
+    }
     if let Value::Object(map) = &mut value {
         map.insert("providerID".to_owned(), json!(snapshot.info.id.0));
         // The serving merge every served Model.Info carries (core
