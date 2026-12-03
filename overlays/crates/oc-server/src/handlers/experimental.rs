@@ -494,12 +494,36 @@ fn machine_disabled() -> Result<Response, ApiError> {
     ))
 }
 
-async fn usage_limits() -> Result<Response, ApiError> {
-    Ok(json_location_data(".", Value::Null))
+async fn usage_limits(
+    State(state): State<SharedState>,
+    uri: axum::http::Uri,
+    headers: axum::http::HeaderMap,
+) -> Result<Response, ApiError> {
+    let location = super::common::resolve_location(
+        &state,
+        uri.query().unwrap_or_default(),
+        &headers,
+    )?;
+    Ok(json_location_data(
+        &location.as_path().to_string_lossy(),
+        Value::Null,
+    ))
 }
 
-async fn flag() -> Result<Response, ApiError> {
-    Ok(json_location_data(".", json!({ "full_codemode": false })))
+async fn flag(
+    State(state): State<SharedState>,
+    uri: axum::http::Uri,
+    headers: axum::http::HeaderMap,
+) -> Result<Response, ApiError> {
+    let location = super::common::resolve_location(
+        &state,
+        uri.query().unwrap_or_default(),
+        &headers,
+    )?;
+    Ok(json_location_data(
+        &location.as_path().to_string_lossy(),
+        json!({ "full_codemode": false }),
+    ))
 }
 
 async fn watch_list() -> Result<Response, ApiError> {
