@@ -15,7 +15,7 @@ Este documento es la lista canónica de trabajo pendiente. Cada punto indica
 | Área | Estado |
 |---|---|
 | Rutas del contrato 2.4.3 | **195 / 195** (116 core + 79 experimentales) |
-| Rutas experimentales con storage real | 68 / 79 (11 siguen siendo respuesta genérica) |
+| Rutas experimentales con conducta propia | 78 / 79 (solo `browser/tunnel` genérica) |
 | Catálogo `models.dev` v2.4.3 | **Portado** (`source.rs` con `type`, `capabilities` anidadas, `cost.text`, overrides por contexto) |
 | Snapshot de modelos | Descargado del tag 2.4.3 y verificado por SHA-256 |
 | Plugin ABI | Motor **Boa** embebido (JS puro Rust), sin Bun ni `.so` |
@@ -31,29 +31,29 @@ Código Rust actual: **664.558 líneas** en 14 crates (`oc-core` 175k,
 
 ## 1. Bloqueantes para “igual que el instalado”
 
-### 1.1 Las 16 rutas genéricas (respuesta estructurada, no subsistema)
+### 1.1 Motores que faltan detrás de rutas ya validadas
 
-Hoy devuelven `{ operation, native: true, v: "2.4.3" }`. Hay que sustituirlas
-por conducta real o por el error exacto del oráculo:
+Las rutas ya validan payload y devuelven los errores 2.4.3; falta el motor
+externo (modelo, TTS, relay) y el túnel:
 
 | Método | Ruta | Qué falta |
 |---|---|---|
-| GET | `/api/experimental/browser/tunnel` | Túnel real (websocket + proxy) o 501 exacto |
+| GET | `/api/experimental/browser/tunnel` | Única ruta aún genérica; falta túnel WS + proxy |
 | POST | `/api/experimental/client-mcp/token` | Emisión/rotación de token con caducidad |
-| POST | `/api/experimental/generate/decisions` | Generación con modelo y validación de esquema |
-| POST | `/api/experimental/generate/image` | Backend de imagen |
-| POST | `/api/experimental/generate/text` | Streaming de texto con proveedor |
-| POST | `/api/experimental/generate/video` | Job de vídeo + estado |
-| GET | `/api/experimental/generate/video/:id` | Consulta de job real |
-| POST | `/api/experimental/machine` | Registro de máquina (hoy 403 igual que el oráculo con machines off) |
-| GET | `/api/experimental/machine/link` | Enlace de dispositivo |
-| DELETE | `/api/experimental/machine/:name` | Baja de máquina |
+| POST | `/api/experimental/generate/decisions` | Validación 400 y 503 reales; falta backend de modelo |
+| POST | `/api/experimental/generate/image` | Validación 400 y 503 reales; falta backend de imagen |
+| POST | `/api/experimental/generate/text` | Validación 400 y 503 reales; falta proveedor de texto |
+| POST | `/api/experimental/generate/video` | Validación 400 y 503 reales; falta job de vídeo |
+| GET | `/api/experimental/generate/video/:id` | 404 `VideoNotFoundError` real; falta persistencia de jobs |
+| POST | `/api/experimental/machine` | **403 `ForbiddenError`** como el oráculo |
+| GET | `/api/experimental/machine/link` | **403 `ForbiddenError`** |
+| DELETE | `/api/experimental/machine/:name` | **403 `ForbiddenError`** |
 | POST | `/api/experimental/space/reset` | **Portado**: cambio de epoch y persistencia |
 | POST | `/api/experimental/space/subscribe` | **Portado**: registro de suscripción (falta entrega SSE) |
 | POST | `/api/experimental/space/sync` | **Portado**: snapshot/delta con cursores y páginas |
 | POST | `/api/experimental/space/unsubscribe` | **Portado** |
 | POST | `/api/experimental/space/write` | **Portado**: revisiones, límites y tombstones |
-| POST | `/api/experimental/voice/session` | Sesión de voz/TTS |
+| POST | `/api/experimental/voice/session` | Validación 400/503 real; falta broker WebRTC/WS |
 
 Además, estas áreas tienen CRUD pero no el motor detrás:
 
