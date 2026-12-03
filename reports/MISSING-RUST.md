@@ -177,6 +177,26 @@ El donante tiene `oc-cli/src/acp/*`, pero falta el delta de 2.4.3:
 `agent`, `client`, `compaction`, `connection`, `permission`, `prompt`,
 `replay`, `perf`, `child` y `capabilities`.
 
+### 1.15 Ruta del frontend (CLI/TUI) — corregido
+
+El CLI/TUI oficial de 2.4.3 **ya está en Rust** (`packages/cli-rs`, ~200k
+líneas). No hay que reescribirlo: hay que integrarlo. Su única dependencia
+nativa es **OpenTUI**.
+
+- `opentui` publica un `.so`/`.a` por plataforma en sus releases, y **no**
+  incluye Android/bionic. Eso no significa que no se pueda: en este proyecto ya
+  existe la receta que lo compila desde fuente con NDK + Zig
+  (`~/termux-native-repo/build/RECETA-OPENTUI-ANDROID.md`; 0.9.4 validado con
+  Zig 0.17.1) y el puerto Rust `~/community/opentui-rust-eternal`
+  (pinned a `@opentui` 0.5.14, 127 escenarios IDENTICAL).
+- `cli-rs` 2.4.3 consume `opentui` **0.9.9**. Caminos, en orden:
+  1. Compilar `libopentui` 0.9.9 para `aarch64-linux-android` con la receta y
+     enlazarlo estático (`opentui` feature `static`) dentro del ELF.
+  2. Re-pinear `opentui-rust-eternal` de 0.5.14 a 0.9.9 y usarlo como backend
+     puro Rust (sin librería nativa).
+  3. Mantener la TUI pura Rust del donante (ya compila) y portar el delta.
+- El ELF nunca lleva Bun/Node; OpenTUI es nativo y se enlaza estático.
+
 ### 1.15 CLI
 
 Faltan comandos de nivel superior que sí tiene 2.4.3:
