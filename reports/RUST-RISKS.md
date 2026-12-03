@@ -69,6 +69,19 @@ estado de cada corrección.
 13. `space` acepta valores de hasta 1 MiB por request; falta límite por clave y
     por proyecto.
 
+### 3.3-bis Bloqueo real del frente oficial (resuelto)
+
+`opentui-sys 0.9.9` **rechaza explícitamente** `aarch64-linux-android` en su
+`build.rs` (allowlist de targets) y exige `opentui.h` con el hash ABI exacto.
+Solución aplicada y versionada en el repo:
+
+- `recipes/opentui-sys/` es el crate vendorizado con el target Android añadido
+  y el enlace `-lm -ldl -lpthread -llog`.
+- `recipes/opentui/` compila `libopentui.a` estático para bionic (hecho:
+  39 MB, SHA-256 `b31eca28…`).
+- `build-frontend-android.yml` copia el crate parcheado, añade
+  `[patch.crates-io]` al workspace de cli-rs y compila `opencode-native`.
+
 ### 3.4 Lo que no es “imposible”, pero sí es un subsistema
 
 - **Generación con modelo**: requiere el motor de `oc-ai`, credenciales y
