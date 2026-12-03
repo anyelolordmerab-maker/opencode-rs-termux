@@ -1,0 +1,654 @@
+diff --git a/crates/oc-core/src/integration/console.rs b/crates/oc-core/src/integration/console.rs
+index 5858511..6c48161 100644
+--- a/crates/oc-core/src/integration/console.rs
++++ b/crates/oc-core/src/integration/console.rs
+@@ -226,6 +226,9 @@ impl<'a> ConsoleCredential<'a> {
+                 Self { token: &oauth.access, metadata: oauth.metadata.as_ref() }
+             }
+             CredentialValue::Key(key) => Self { token: &key.key, metadata: key.metadata.as_ref() },
++            CredentialValue::External(external) => {
++                Self { token: "", metadata: external.metadata.as_ref() }
++            }
+         }
+     }
+ 
+diff --git a/crates/oc-core/src/integration/copilot.rs b/crates/oc-core/src/integration/copilot.rs
+index 44b9d91..912d0ed 100644
+--- a/crates/oc-core/src/integration/copilot.rs
++++ b/crates/oc-core/src/integration/copilot.rs
+@@ -381,6 +381,11 @@ async fn integration_binding(
+             (key.key.clone(), key.metadata.as_ref(), key.configuration.as_ref())
+         }
+         CredentialValue::OAuth(oauth) => (oauth.access.clone(), oauth.metadata.as_ref(), None),
++        CredentialValue::External(external) => (
++            external.method_id.clone(),
++            external.metadata.as_ref(),
++            external.configuration.as_ref(),
++        ),
+     };
+     if token.is_empty() {
+         return None;
+diff --git a/crates/oc-core/src/integration/mod.rs b/crates/oc-core/src/integration/mod.rs
+index 8729991..5c93835 100644
+--- a/crates/oc-core/src/integration/mod.rs
++++ b/crates/oc-core/src/integration/mod.rs
+@@ -28,8 +28,8 @@ use std::sync::Arc;
+ use std::time::Duration;
+ use types::{
+     Attempt, AttemptStatus, AttemptTime, CommandAttempt, CommandAttemptStatus, ConnectionInfo,
+-    ConnectionStatus, CredentialValue, FormAnswer, FormField, IntegrationError, IntegrationInfo,
+-    KeyValue, Method, OAuthValue, StoredCredential,
++    ConnectionStatus, CredentialValue, ExternalValue, FormAnswer, FormField, IntegrationError,
++    IntegrationInfo, KeyValue, Method, OAuthValue, StoredCredential,
+ };
+ 
+ pub use types::{
+@@ -610,6 +610,44 @@ impl IntegrationHost {
+     /// status; notifies `integration.updated`. G-284① — an UNCHANGED
+     /// status never re-notifies (ref `Equal.equals(statuses.get(key),
+     /// input.status)` early return).
++    /// Generic external method connection (`integration.connection.external`).
++    /// A method must be registered by a provider/plugin; built-in providers do
++    /// not register one, so the common case is the same 400 upstream returns
++    /// for an unknown method.
++    pub async fn connect_external(
++        &self,
++        integration_id: &str,
++        method_id: &str,
++        answer: &FormAnswer,
++        label: Option<&str>,
++    ) -> Result<(), IntegrationError> {
++        let method = self.entries.read().get(integration_id).and_then(|entry| {
++            entry.methods.iter().find_map(|method| match method {
++                Method::External { id, form, .. } if id == method_id => form.clone(),
++                _ => None,
++            })
++        });
++        let Some(form) = method else {
++            return Err(IntegrationError::Authorization(format!(
++                "External method not found: {integration_id}/{method_id}"
++            )));
++        };
++        if let Some(form) = form.as_deref() {
++            if let Some(invalid) = validate_form(form, answer) {
++                return Err(IntegrationError::Authorization(invalid));
++            }
++        }
++        let value = CredentialValue::External(ExternalValue {
++            method_id: method_id.to_owned(),
++            metadata: (!answer.is_empty()).then(|| answer.clone()),
++            configuration: None,
++        });
++        self.create_credential(integration_id, label, &value)
++            .await
++            .map_err(|error| IntegrationError::Authorization(error.to_string()))?;
++        Ok(())
++    }
++
+     pub async fn connection_status(
+         &self,
+         integration_id: &str,
+diff --git a/crates/oc-core/src/integration/providers_enterprise.rs b/crates/oc-core/src/integration/providers_enterprise.rs
+index ca4c931..02b55db 100644
+--- a/crates/oc-core/src/integration/providers_enterprise.rs
++++ b/crates/oc-core/src/integration/providers_enterprise.rs
+@@ -1224,7 +1224,9 @@ fn openai_refresh_shared(value: OAuthValue) -> BoxFuture<'static, Result<Credent
+         // (openai.ts:336-345).
+         let refreshed = openai_credential(&value.method_id, access, refresh, &id_token, expires_in);
+         match refreshed {
+-            CredentialValue::Key(_) => unreachable!("openai_credential builds an oauth value"),
++            CredentialValue::Key(_) | CredentialValue::External(_) => {
++                unreachable!("openai_credential builds an oauth value")
++            }
+             CredentialValue::OAuth(mut next) => {
+                 if next.metadata.is_none() {
+                     next.metadata = value.metadata;
+diff --git a/crates/oc-core/src/integration/types.rs b/crates/oc-core/src/integration/types.rs
+index bc33262..a7256cd 100644
+--- a/crates/oc-core/src/integration/types.rs
++++ b/crates/oc-core/src/integration/types.rs
+@@ -11,7 +11,6 @@ use std::collections::BTreeMap;
+ // Credential values (schema/credential.ts:29-47)
+ // ---------------------------------------------------------------------------
+ 
+-/// `Credential.OAuth`: `{type:"oauth", methodID, refresh, access, expires, metadata?}`.
+ #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+ pub struct OAuthValue {
+     /// v2 wire name is camelCase `methodID` (schema/credential.ts);
+@@ -39,6 +38,17 @@ pub struct KeyValue {
+     pub configuration: Option<Value>,
+ }
+ 
++/// v2.4.3 external-method credential value.
++#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
++pub struct ExternalValue {
++    #[serde(rename = "methodID", alias = "method_id")]
++    pub method_id: String,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub metadata: Option<BTreeMap<String, Value>>,
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub configuration: Option<Value>,
++}
++
+ /// `Credential.Value` (tag union on `type`).
+ #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+ #[serde(tag = "type", rename_all = "lowercase")]
+@@ -47,6 +57,9 @@ pub enum CredentialValue {
+     OAuth(OAuthValue),
+     #[serde(rename = "key")]
+     Key(KeyValue),
++    /// v2.4.3 generic external method
++    #[serde(rename = "external")]
++    External(ExternalValue),
+ }
+ 
+ impl CredentialValue {
+@@ -57,6 +70,7 @@ impl CredentialValue {
+         match self {
+             CredentialValue::OAuth(_) => "oauth",
+             CredentialValue::Key(_) => "key",
++            CredentialValue::External(_) => "external",
+         }
+     }
+ }
+@@ -206,6 +220,15 @@ pub enum Method {
+     },
+     #[serde(rename = "env")]
+     Env { names: Vec<String> },
++    /// v2.4.3 generic external method (`interfaces/connection.ts`)
++    #[serde(rename = "external")]
++    External {
++        id: String,
++        #[serde(skip_serializing_if = "Option::is_none")]
++        label: Option<String>,
++        #[serde(skip_serializing_if = "Option::is_none")]
++        form: Option<Vec<FormField>>,
++    },
+ }
+ 
+ impl Method {
+@@ -216,6 +239,7 @@ impl Method {
+             Method::Command { .. } => "command",
+             Method::Key { .. } => "key",
+             Method::Env { .. } => "env",
++            Method::External { .. } => "external",
+         }
+     }
+ 
+@@ -231,6 +255,7 @@ impl Method {
+             (Method::Key { .. }, Method::Key { .. }) | (Method::Env { .. }, Method::Env { .. }) => {
+                 true
+             }
++            (Method::External { id: a, .. }, Method::External { id: b, .. }) => a == b,
+             _ => false,
+         }
+     }
+diff --git a/crates/oc-server/src/errors.rs b/crates/oc-server/src/errors.rs
+index c02ff60..d67f8cf 100644
+--- a/crates/oc-server/src/errors.rs
++++ b/crates/oc-server/src/errors.rs
+@@ -313,6 +313,31 @@ pub fn session_not_found(session_id: impl Into<String>) -> ApiError {
+     )
+ }
+ 
++/// `PermissionSavedNotFoundError` 404.
++#[must_use]
++pub fn permission_saved_not_found(id: impl Into<String>) -> ApiError {
++    let id = id.into();
++    tagged(
++        "PermissionSavedNotFoundError",
++        StatusCode::NOT_FOUND,
++        json!({ "id": id.clone(), "message": format!("Permission saved not found: {id}") }),
++    )
++}
++
++/// `PluginNotFoundError` 404.
++#[must_use]
++pub fn plugin_not_found(plugin_id: impl Into<String>) -> ApiError {
++    let plugin_id = plugin_id.into();
++    tagged(
++        "PluginNotFoundError",
++        StatusCode::NOT_FOUND,
++        json!({
++            "pluginID": plugin_id.clone(),
++            "message": format!("Plugin GUI not found: {plugin_id}"),
++        }),
++    )
++}
++
+ /// `MessageNotFoundError` 404.
+ #[must_use]
+ pub fn message_not_found(
+diff --git a/crates/oc-server/src/handlers/integration.rs b/crates/oc-server/src/handlers/integration.rs
+index 40e39cb..241cf0b 100644
+--- a/crates/oc-server/src/handlers/integration.rs
++++ b/crates/oc-server/src/handlers/integration.rs
+@@ -10,6 +10,7 @@
+ use axum::extract::{Path, State};
+ use axum::http::HeaderMap;
+ use axum::response::Response;
++use serde::Deserialize;
+ use serde_json::Value;
+ 
+ use super::common::{json_location_data, no_content, resolve_location, ApiError, SharedState};
+@@ -63,6 +64,10 @@ pub fn routes() -> axum::Router<SharedState> {
+             "/api/integration/:integrationID/connect/key",
+             axum::routing::post(integration_connect_key),
+         )
++        .route(
++            "/api/integration/:integrationID/connect/external",
++            axum::routing::post(integration_connect_external),
++        )
+         .route(
+             "/api/integration/:integrationID/connect/oauth",
+             axum::routing::post(integration_oauth_connect),
+@@ -296,9 +301,44 @@ pub async fn ensure_wellknown_registered(state: &SharedState) {
+     state.engine.integration.notify_updated().await;
+ }
+ 
++// ---------------------------------------------------------------------------
++#[derive(Debug, Deserialize)]
++struct ConnectExternalInput {
++    #[serde(rename = "methodID", alias = "method_id")]
++    method_id: String,
++    #[serde(default)]
++    answer: oc_core::integration::types::FormAnswer,
++    #[serde(default)]
++    label: Option<String>,
++}
++
++// ---------------------------------------------------------------------------
++// POST /api/integration/:integrationID/connect/external — connection.external
++// ---------------------------------------------------------------------------
++
++async fn integration_connect_external(
++    State(state): State<SharedState>,
++    Path(integration_id): Path<String>,
++    axum::Json(body): axum::Json<ConnectExternalInput>,
++) -> Result<Response, ApiError> {
++    let infos = state.engine.integration.list().await.map_err(unknown)?;
++    if !infos.iter().any(|info| info.id == integration_id) {
++        return Err(integration_missing(&integration_id));
++    }
++    state
++        .engine
++        .integration
++        .connect_external(&integration_id, &body.method_id, &body.answer, body.label.as_deref())
++        .await
++        .map_err(|error| authorization_error(&error))?;
++    state.engine.integration.notify_updated().await;
++    Ok(no_content())
++}
++
+ // ---------------------------------------------------------------------------
+ // POST /api/integration/:integrationID/connect/key — connect.key
+ // ---------------------------------------------------------------------------
++// ---------------------------------------------------------------------------
+ 
+ async fn integration_connect_key(
+     State(state): State<SharedState>,
+diff --git a/crates/oc-server/src/handlers/location.rs b/crates/oc-server/src/handlers/location.rs
+index 9dd1c91..93ff690 100644
+--- a/crates/oc-server/src/handlers/location.rs
++++ b/crates/oc-server/src/handlers/location.rs
+@@ -4,9 +4,10 @@
+ #![allow(clippy::must_use_candidate)]
+ use std::sync::Arc;
+ 
+-use axum::extract::State;
++use axum::extract::{Query, State};
+ use axum::http::{HeaderMap, Uri};
+ use axum::response::{IntoResponse, Response};
++use serde::Deserialize;
+ use serde_json::{json, Value};
+ 
+ use super::common::{no_content, resolve_location, ApiError, SharedState};
+@@ -15,10 +16,84 @@ pub fn routes() -> axum::Router<SharedState> {
+     axum::Router::new()
+         .route("/api/debug/location", axum::routing::delete(debug_evict))
+         .route("/api/debug/location", axum::routing::get(debug_list))
++        .route("/api/debug/heap-dump", axum::routing::post(debug_heap_dump))
+         .route("/api/location", axum::routing::get(get))
+         .route("/api/location/reload", axum::routing::post(reload))
+ }
+ 
++#[derive(Debug, Deserialize)]
++struct HeapDumpQuery {
++    #[serde(default)]
++    directory: Option<String>,
++    #[serde(default)]
++    global: bool,
++}
++
++fn process_memory() -> Value {
++    let statm = std::fs::read_to_string("/proc/self/statm").unwrap_or_default();
++    let mut fields = statm.split_whitespace();
++    let total = fields.next().and_then(|value| value.parse::<u64>().ok()).unwrap_or(0);
++    let resident = fields.next().and_then(|value| value.parse::<u64>().ok()).unwrap_or(0);
++    let page = 4096_u64;
++    json!({
++        "rss": resident.saturating_mul(page),
++        "heapTotal": total.saturating_mul(page),
++        "heapUsed": resident.saturating_mul(page),
++        "external": 0,
++        "arrayBuffers": 0,
++    })
++}
++
++async fn debug_heap_dump(
++    State(state): State<SharedState>,
++    Query(query): Query<HeapDumpQuery>,
++) -> Result<Response, ApiError> {
++    let directory = match query.directory {
++        Some(directory) => std::path::PathBuf::from(directory),
++        None => state.engine.data_root.join("heap"),
++    };
++    if !directory.is_absolute() {
++        return Err(ApiError::invalid_request(
++            "directory must be an absolute path for debug.heap.dump",
++        ));
++    }
++    let _ = query.global; // accepted for wire compatibility; dumps are per-user.
++    if let Err(error) = std::fs::create_dir_all(&directory) {
++        crate::errors::debug_cause("debug:heap_dump:mkdir", &error);
++        return Err(ApiError::unknown("debug-heap-dump"));
++    }
++    let pid = std::process::id();
++    let stamp = std::time::SystemTime::now()
++        .duration_since(std::time::UNIX_EPOCH)
++        .map(|duration| duration.as_millis())
++        .unwrap_or(0);
++    let path = directory.join(format!("opencode-heap-{pid}-{stamp}.json"));
++    let memory = process_memory();
++    let dump = json!({
++        "pid": pid,
++        "memory": memory,
++        "note": "Rust process memory summary; not a V8 .heapsnapshot",
++    });
++    match serde_json::to_vec_pretty(&dump) {
++        Ok(bytes) => {
++            if let Err(error) = std::fs::write(&path, bytes) {
++                crate::errors::debug_cause("debug:heap_dump:write", &error);
++                return Err(ApiError::unknown("debug-heap-dump"));
++            }
++        }
++        Err(error) => {
++            crate::errors::debug_cause("debug:heap_dump:encode", &error);
++            return Err(ApiError::unknown("debug-heap-dump"));
++        }
++    }
++    Ok(axum::Json(json!({
++        "path": path.to_string_lossy(),
++        "pid": pid,
++        "memory": memory,
++    }))
++    .into_response())
++}
++
+ async fn get(
+     State(state): State<SharedState>,
+     uri: Uri,
+diff --git a/crates/oc-server/src/handlers/misc.rs b/crates/oc-server/src/handlers/misc.rs
+index 04f9d06..a2b40fc 100644
+--- a/crates/oc-server/src/handlers/misc.rs
++++ b/crates/oc-server/src/handlers/misc.rs
+@@ -3,9 +3,10 @@
+ //! (BE-3 host).
+ 
+ #![allow(clippy::must_use_candidate, clippy::fn_params_excessive_bools)]
+-use axum::extract::{Path, State};
++use axum::extract::{Path, Query, State};
+ use axum::http::{HeaderMap, Uri};
+ use axum::response::{IntoResponse, Response};
++use serde::Deserialize;
+ use serde_json::{json, Value};
+ 
+ use super::common::{json_location_data, no_content, resolve_location, ApiError, SharedState};
+@@ -20,6 +21,7 @@ pub fn routes() -> axum::Router<SharedState> {
+         .route("/api/experimental/migration/v1", axum::routing::get(migration_status))
+         // plugin
+         .route("/api/plugin", axum::routing::get(plugin_list))
++        .route("/api/plugin/gui", axum::routing::get(plugin_gui))
+         .route("/api/plugin/check", axum::routing::post(plugin_check))
+         .route("/api/plugin/update", axum::routing::post(plugin_update))
+         .route("/api/plugin/install", axum::routing::post(plugin_install))
+@@ -134,6 +136,33 @@ async fn migration_status(State(state): State<SharedState>) -> Result<Response,
+ // Plugins
+ // ---------------------------------------------------------------------------
+ 
++#[derive(Debug, Deserialize)]
++struct PluginGuiQuery {
++    #[serde(default)]
++    directory: Option<String>,
++    id: String,
++}
++
++async fn plugin_gui(
++    State(state): State<SharedState>,
++    uri: Uri,
++    headers: HeaderMap,
++    Query(query): Query<PluginGuiQuery>,
++) -> Result<Response, ApiError> {
++    // G-97: pre-location resolution, same as /api/plugin.
++    let location = resolve_location(&state, uri.query().unwrap_or_default(), &headers)?;
++    if state.engine.config.plugin.is_none() {
++        return Err(crate::errors::plugin_not_found(&query.id));
++    }
++    let Some(boot) = state.plugins.as_ref() else {
++        return Err(crate::errors::plugin_not_found(&query.id));
++    };
++    let Some(bundle) = boot.gui_bundle(&query.id) else {
++        return Err(crate::errors::plugin_not_found(&query.id));
++    };
++    Ok(json_location_data(&location.as_path().to_string_lossy(), bundle))
++}
++
+ async fn plugin_list(
+     State(state): State<SharedState>,
+     uri: Uri,
+diff --git a/crates/oc-server/src/handlers/permission.rs b/crates/oc-server/src/handlers/permission.rs
+index 333480c..a795243 100644
+--- a/crates/oc-server/src/handlers/permission.rs
++++ b/crates/oc-server/src/handlers/permission.rs
+@@ -7,6 +7,8 @@ use axum::http::{HeaderMap, Uri};
+ use axum::response::Response;
+ use oc_schema::id::{PermissionId, SessionId};
+ use oc_schema::permission::Request;
++use rusqlite::OptionalExtension;
++use serde::Deserialize;
+ use serde_json::{json, Value};
+ 
+ use super::common::{
+@@ -18,7 +20,7 @@ pub fn routes() -> axum::Router<SharedState> {
+     axum::Router::new()
+         .route("/api/permission/request", axum::routing::get(request_list))
+         .route("/api/permission/saved", axum::routing::get(saved_list))
+-        .route("/api/permission/saved/:id", axum::routing::delete(saved_remove))
++        .route("/api/permission/saved/:id", axum::routing::patch(saved_update).delete(saved_remove))
+         .route("/api/session/:sessionID/permission", axum::routing::get(session_list))
+         .route("/api/session/:sessionID/permission", axum::routing::post(session_create))
+         .route("/api/session/:sessionID/permission/:requestID", axum::routing::get(session_get))
+@@ -128,7 +130,7 @@ async fn saved_list(
+         .await
+         .map_err(|error| {
+             crate::errors::debug_cause("permission:unknown_ref", &error);
+-            ApiError::unknown_ref()
++            ApiError::unknown_with_ref()
+         })?;
+     let data: Vec<Value> = rows
+         .into_iter()
+@@ -145,6 +147,97 @@ async fn saved_list(
+     Ok(json_data(Value::Array(data)))
+ }
+ 
++#[derive(Debug, Deserialize)]
++struct UpdateSavedInput {
++    action: Option<String>,
++    resource: Option<String>,
++}
++
++enum SavedUpdate {
++    NotFound,
++    Conflict,
++    Updated { project_id: String, action: String, resource: String, created: i64, updated: i64 },
++}
++
++async fn saved_update(
++    State(state): State<SharedState>,
++    Path(id): Path<String>,
++    axum::Json(body): axum::Json<UpdateSavedInput>,
++) -> Result<Response, ApiError> {
++    // G-97: same pre-location placement as list/remove. The update is a
++    // single transaction: read current row, check the unique slot, write.
++    let db = state.engine.db.clone();
++    let lookup_id = id.clone();
++    let outcome = db
++        .transaction(move |tx| -> rusqlite::Result<SavedUpdate> {
++            let current = tx
++                .query_row(
++                    "SELECT project_id, action, resource, time_created, time_updated \
++                     FROM permission WHERE id = ?1",
++                    (lookup_id.as_str(),),
++                    |row| {
++                        Ok((
++                            row.get::<_, String>(0)?,
++                            row.get::<_, String>(1)?,
++                            row.get::<_, String>(2)?,
++                            row.get::<_, i64>(3)?,
++                            row.get::<_, i64>(4)?,
++                        ))
++                    },
++                )
++                .optional()?;
++            let Some((project_id, action, resource, created, _)) = current else {
++                return Ok(SavedUpdate::NotFound);
++            };
++            let action = body.action.unwrap_or(action);
++            let resource = body.resource.unwrap_or(resource);
++            let conflict = tx
++                .query_row(
++                    "SELECT 1 FROM permission \
++                     WHERE project_id = ?1 AND action = ?2 AND resource = ?3 AND id <> ?4 \
++                     LIMIT 1",
++                    (project_id.as_str(), action.as_str(), resource.as_str(), lookup_id.as_str()),
++                    |_| Ok(()),
++                )
++                .optional()?
++                .is_some();
++            if conflict {
++                return Ok(SavedUpdate::Conflict);
++            }
++            let updated = std::time::SystemTime::now()
++                .duration_since(std::time::UNIX_EPOCH)
++                .map(|duration| duration.as_millis() as i64)
++                .unwrap_or(created);
++            tx.execute(
++                "UPDATE permission SET action = ?1, resource = ?2, time_updated = ?3 \
++                 WHERE id = ?4",
++                (action.as_str(), resource.as_str(), updated, lookup_id.as_str()),
++            )?;
++            Ok(SavedUpdate::Updated { project_id, action, resource, created, updated })
++        })
++        .await
++        .map_err(|error| {
++            crate::errors::debug_cause("permission:update_ref", &error);
++            ApiError::unknown_with_ref()
++        })?;
++    match outcome {
++        SavedUpdate::NotFound => Err(crate::errors::permission_saved_not_found(id)),
++        SavedUpdate::Conflict => Err(crate::errors::conflict_resource(
++            "Saved permission already exists for this project/action/resource",
++            "permission",
++        )),
++        SavedUpdate::Updated { project_id, action, resource, created, updated } => {
++            Ok(json_data(json!({
++                "id": id,
++                "projectID": project_id,
++                "action": action,
++                "resource": resource,
++                "time": { "created": created, "updated": updated },
++            })))
++        }
++    }
++}
++
+ async fn saved_remove(
+     State(state): State<SharedState>,
+     Path(id): Path<String>,
+@@ -161,7 +254,7 @@ async fn saved_remove(
+     .await
+     .map_err(|error| {
+         crate::errors::debug_cause("permission:unknown_ref", &error);
+-        ApiError::unknown_ref()
++        ApiError::unknown_with_ref()
+     })?;
+     Ok(no_content())
+ }
+@@ -208,7 +301,7 @@ async fn session_create(
+     };
+     let result = services.permission.ask(input).await.map_err(|error| {
+         crate::errors::debug_cause("permission:unknown_ref", &error);
+-        ApiError::unknown_ref()
++        ApiError::unknown_with_ref()
+     })?;
+     Ok(json_data(json!({
+         "id": result.id.as_str(),
+@@ -278,7 +371,7 @@ async fn session_reply(
+             // G-114: a failed saved-grant write surfaces as a server error,
+             // never a silent success.
+             crate::errors::debug_cause("permission:saved_grant_store", &error);
+-            ApiError::unknown_ref()
++            ApiError::unknown_with_ref()
+         }
+     })?;
+     Ok(no_content())
+diff --git a/crates/oc-server/src/plugins.rs b/crates/oc-server/src/plugins.rs
+index fc1f059..45d80ac 100644
+--- a/crates/oc-server/src/plugins.rs
++++ b/crates/oc-server/src/plugins.rs
+@@ -45,6 +45,7 @@ use std::time::Duration;
+ 
+ use async_trait::async_trait;
+ use serde_json::{json, Value};
++use sha2::Digest;
+ 
+ use oc_core::config::Loaded;
+ use oc_core::engine::Engine;
+@@ -288,6 +289,37 @@ impl PluginBoot {
+         out
+     }
+ 
++    /// Resolve a plugin's prebuilt GUI bundle (`Plugin.GuiBundle`).
++    /// Returns `None` when the id is unknown or the plugin has no
++    /// `./gui-experimental` export — the HTTP layer maps that to 404.
++    #[must_use]
++    pub fn gui_bundle(&self, plugin_id: &str) -> Option<Value> {
++        let resolution = self.resolution.lock().clone();
++        let statuses = self.host.registrations().plugins;
++        for plugin in &resolution.plugins {
++            let status = statuses.iter().find(|status| status.entry == plugin.entry);
++            let raw_id = status.map(|status| status.plugin_id.clone()).unwrap_or_default();
++            let id = if raw_id.is_empty() { plugin.target.clone() } else { raw_id };
++            if id != plugin_id {
++                continue;
++            }
++            let path = probe_feature_entry(&plugin.entry, "./gui-experimental")?;
++            let code = std::fs::read_to_string(path).ok()?;
++            let mut hasher = sha2::Sha256::new();
++            hasher.update(id.as_bytes());
++            hasher.update(code.as_bytes());
++            let revision = hasher
++                .finalize()
++                .iter()
++                .map(|byte| format!("{byte:02x}"))
++                .collect::<String>();
++            let options =
++                if plugin.options.is_object() { plugin.options.clone() } else { json!({}) };
++            return Some(json!({ "code": code, "revision": revision, "options": options }));
++        }
++        None
++    }
++
+     /// The engine seams for `EngineOptions`: the Code Mode runtime and
+     /// the per-location plugin source (both absent unless `ready`).
+     #[must_use]

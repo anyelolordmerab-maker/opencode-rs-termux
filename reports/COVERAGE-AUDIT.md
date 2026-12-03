@@ -17,7 +17,7 @@ cobertura por capas, no sólo por número de endpoints.
 
 | Capa | ¿Eternal130 la cubre? | Evidencia en el repo | Brecha real |
 |---|---|---|---|
-| HTTP/OpenAPI/auth/errores | Sí, casi total | `crates/oc-server/src/routes.gen.rs`, `handlers/*`, `auth.rs`, `errors.rs` | 4 endpoints core y 50 experimentales |
+| HTTP/OpenAPI/auth/errores | Sí, total en core | `crates/oc-server/src/routes.gen.rs`, `handlers/*`, `auth.rs`, `errors.rs` | 4 core cerrados por `patches/donor-core-gaps.patch`; faltan 50 experimentales |
 | SSE y bus de eventos | Sí | `crates/oc-server/src/sse.rs`, `event_manifest.rs`, `oc-core/src/bus/*` | Falta diff de secuencias/orden v2.4.3 |
 | PTY / WebSocket | Sí, con daemon | `oc-pty`, `oc-core/src/persistent_pty/*`, `handlers/pty*` | Falta probarlo en Bionic y con `OC_PTY_DAEMON=0` |
 | Sesiones y dominio | Sí | `oc-core/src/engine/*`, `session`, `message`, `permission` | Delta semántico v2.0.24 → v2.4.3 sin medir |
@@ -65,7 +65,7 @@ exacto v2.4.3.
 | Cobertura core | 96,6 % |
 | Cobertura experimental | 36,7 % |
 
-### 3.1 Faltan 4 endpoints core
+### 3.1 Los 4 endpoints core faltantes ya están parcheados
 
 - `GET /api/plugin/gui`
 - `PATCH /api/permission/saved/{id}`
@@ -103,9 +103,9 @@ pruebas diferenciales de:
 
 ## 5. Conclusión operativa
 
-Eternal130 cubre **casi todo el core HTTP** y una parte importante del dominio,
+Eternal130 cubre **todo el core HTTP tras el parche** y una parte importante del dominio,
 pero **no es un binario v2.4.3 ni un binario Android**. El trabajo restante no es
-“traducir de nuevo”: es (a) cerrar 4 core + 50 experimentales, (b) probar el delta
+“traducir de nuevo”: es (a) mantener los 4 core cerrados y cerrar 50 experimentales, (b) probar el delta
 v2.0.24 → v2.4.3, (c) portar el runtime a Bionic y (d) demostrar comportamiento
 con replay/shadow, no sólo con rutas.
 

@@ -24,3 +24,16 @@ if line not in s:
     p.write_text(s)
 print('patched termios for android')
 PY
+
+CORE_PATCH="$ROOT/patches/donor-core-gaps.patch"
+if [ -f "$CORE_PATCH" ]; then
+  echo "applying v2.4.3 core-gap patch"
+  if git -C "$DONOR" apply --check "$CORE_PATCH" 2>/dev/null; then
+    git -C "$DONOR" apply "$CORE_PATCH"
+  elif git -C "$DONOR" apply --reverse --check "$CORE_PATCH" 2>/dev/null; then
+    echo "core-gap patch already applied"
+  else
+    echo "core-gap patch does not apply to $DONOR" >&2
+    exit 1
+  fi
+fi
