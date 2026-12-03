@@ -63,17 +63,23 @@ jobs:
           SYSROOT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
           LINKER="$(find "$SYSROOT" -type f -name linker64 | head -1)"
           test -n "$LINKER"
-          mkdir -p "$SYSROOT/system/bin" "$SYSROOT/lib" "$SYSROOT/usr/lib"
+          mkdir -p "$SYSROOT/system/bin" "$SYSROOT/system/lib64" "$SYSROOT/lib" "$SYSROOT/usr/lib"
           ln -sf "$LINKER" "$SYSROOT/system/bin/linker64"
           for lib in libc.so libdl.so; do
             SRC="$(find "$SYSROOT/usr/lib/aarch64-linux-android" -name "$lib" | head -1)"
             if [ -n "$SRC" ]; then
               ln -sf "$SRC" "$SYSROOT/lib/$lib"
               ln -sf "$SRC" "$SYSROOT/usr/lib/$lib"
+              ln -sf "$SRC" "$SYSROOT/system/lib64/$lib"
             fi
           done
           echo "SYSROOT=$SYSROOT" >> "$GITHUB_ENV"
-          qemu-aarch64-static -L "$SYSROOT" "$PWD/dist/opencode-rust-android" --version
+          echo "QEMU_LD_PREFIX=$SYSROOT" >> "$GITHUB_ENV"
+          QEMU_LD_PREFIX="$SYSROOT" qemu-aarch64-static -L "$SYSROOT" \
+            "$PWD/dist/opencode-rust-android" --version 2>&1 || {
+              echo "qemu could not start the bionic ELF" >&2
+              exit 1
+            }
 
       - name: Install oracle OpenCode v2.4.3
         run: |
