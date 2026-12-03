@@ -26,9 +26,9 @@ jobs:
 
       - name: Install Rust
         run: |
-          rustup toolchain install 1.99.1 --profile minimal
-          rustup default 1.99.1
-          rustup target add --toolchain 1.99.1 aarch64-linux-android
+          rustup toolchain install 1.99.0 --profile minimal
+          rustup default 1.99.0
+          rustup target add --toolchain 1.99.0 aarch64-linux-android
 
       - name: Fetch donor and apply ALL patches
         run: |
