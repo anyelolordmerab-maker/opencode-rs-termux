@@ -110,8 +110,12 @@ jobs:
       - name: Clippy audit (report, non-blocking)
         run: |
           cd vendor/eternal130
-          cargo clippy --workspace --all-targets --message-format=json > /tmp/clippy.json 2>/tmp/clippy.err || true
+          set +e
+          cargo clippy --workspace --all-targets --message-format=json > /tmp/clippy.json 2>/tmp/clippy.err
+          RC=$?
+          set -e
           python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/clippy.json || true
+          exit $RC
       - name: Upload clippy report
         if: always()
         uses: actions/upload-artifact@v4

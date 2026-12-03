@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Static preflight: catch workflow/script mistakes before any long build.
+
+It checks, without compiling:
+  * YAML validity and workflow_dispatch inputs referenced in `run:`;
+  * `bash -n` on every shell script and every `run:` block;
+  * every `scripts/...` path referenced by a workflow exists;
+  * `$PWD/...` used after `cd` in the same block (the qemu-path bug);
+  * build commands that swallow failures with `|| true`;
+  * overlays apply to a pristine donor and every target exists;
+  * required modules/crates are wired in `mod.rs` / `Cargo.toml`.
+"""
+
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+problems: list[str] = []
+
+
+def fail(message: str) -> None:
+    problems.append(message)
+
+
+def check_shell(script: Path) -> None:
+    result = subprocess.run(["bash", "-n", str(script)], capture_output=True, text=True)
+    if result.returncode != 0:
+        fail(f"{script}: bash -n: {result.stderr.strip()}")
+
+
+def strip_expressions(text: str) -> str:
+    return re.sub(r"\$\{\{[^}]*\}\}", "placeholder", text)
+
+
+def check_workflow(path: Path) -> None:
+    text = path.read_text()
+    try:
+        import yaml
+    except ImportError:
+        fail("pyyaml is required")
+        return
+    try:
+        data = yaml.safe_load(text)
+    except Exception as error:  # noqa: BLE001
+        fail(f"{path}: YAML invalido: {error}")
+        return
+
+    dispatch = (
+        data.get("on", {}).get("workflow_dispatch", {})
+        if isinstance(data.get("on"), dict)
+        else {}
+    )
+    inputs = set((dispatch or {}).get("inputs", {}) or {})
+
+    for job_name, job in (data.get("jobs") or {}).items():
+        for step in job.get("steps") or []:
+            run = step.get("run")
+            if not run:
+                continue
+            body = strip_expressions(run)
+            for used in set(re.findall(r"inputs\.([A-Za-z0-9_-]+)", run)):
+                if inputs and used not in inputs:
+                    fail(f"{path}:{job_name}: input no declarado: {used}")
+
+            with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False) as handle:
+                handle.write(body)
+                temp = handle.name
+            result = subprocess.run(["bash", "-n", temp], capture_output=True, text=True)
+            Path(temp).unlink()
+            if result.returncode != 0:
+                fail(f"{path}:{job_name}: bash -n del step: {result.stderr.strip()}")
+
+            for script in set(re.findall(r"(scripts/[A-Za-z0-9._/-]+)", body)):
+                if not (ROOT / script).exists():
+                    fail(f"{path}:{job_name}: script inexistente: {script}")
+
+            for line in body.splitlines():
+                if re.search(r"cargo\s+(build|check|test|clippy)", line) and "|| true" in line:
+                    fail(
+                        f"{path}:{job_name}: cargo traga errores con '|| true': {line.strip()}"
+                    )
+
+            lines = body.splitlines()
+            changed_dir = False
+            for index, line in enumerate(lines):
+                stripped = line.strip()
+                if re.match(r"(cd|pushd)\s", stripped):
+                    changed_dir = True
+                if changed_dir and "$PWD/" in line:
+                    fail(
+                        f"{path}:{job_name}: '$PWD/' tras 'cd' (linea {index + 1}): {stripped}"
+                    )
+
+
+def check_scripts() -> None:
+    for script in sorted((ROOT / "scripts").glob("*.sh")):
+        check_shell(script)
+    for script in sorted((ROOT / "vendor").glob("**/*.sh")):
+        check_shell(script)
+
+
+def check_overlays() -> None:
+    ref = "cf5d0754c359660e43cc2036bed41fc8ced8066b"
+    donor = ROOT / "vendor/eternal130"
+    if not donor.exists():
+        donor = Path.home() / "community/eternal130"
+    if not donor.exists():
+        fail("no hay donante para validar overlays (vendor/eternal130 ni ~/community/eternal130)")
+        return
+    with tempfile.TemporaryDirectory() as temp:
+        archive = subprocess.run(
+            ["git", "-C", str(donor), "archive", ref], capture_output=True
+        )
+        if archive.returncode != 0:
+            fail(f"no se pudo archivar el donante en {ref}")
+            return
+        subprocess.run(["tar", "-x", "-C", temp], input=archive.stdout, check=True)
+        applied = subprocess.run(
+            [str(ROOT / "scripts/apply-overlays.sh"), temp],
+            capture_output=True,
+            text=True,
+        )
+        if applied.returncode != 0:
+            fail(f"apply-overlays fallo: {applied.stderr.strip()}")
+            return
+        for overlay in (ROOT / "overlays").rglob("*"):
+            if overlay.is_file():
+                rel = overlay.relative_to(ROOT / "overlays")
+                if not (Path(temp) / rel).exists():
+                    fail(f"overlay sin destino: {rel}")
+        mod = (Path(temp) / "crates/oc-server/src/handlers/mod.rs").read_text()
+        if "pub mod space;" not in mod:
+            fail("space no esta cableado en handlers/mod.rs")
+        cargo = (Path(temp) / "Cargo.toml").read_text()
+        if "oc-js-plugin" not in cargo:
+            fail("oc-js-plugin no esta cableado en Cargo.toml")
+
+
+def check_contract() -> None:
+    contract = json.loads((ROOT / "contracts/2.4.3.json").read_text())
+    count = contract.get("count")
+    endpoints = contract.get("endpoints", [])
+    if isinstance(count, dict):
+        total = count.get("total")
+    else:
+        total = count
+    if total and total != len(endpoints):
+        fail(f"contrato: count={total} pero hay {len(endpoints)} endpoints")
+
+
+def main() -> int:
+    workflows = sorted((ROOT / ".github/workflows").glob("*.yml"))
+    for workflow in workflows:
+        check_workflow(workflow)
+    check_scripts()
+    check_overlays()
+    check_contract()
+
+    if problems:
+        print("PROBLEMAS:")
+        for problem in problems:
+            print(" -", problem)
+        print(f"TOTAL_PROBLEMS={len(problems)}")
+        return 1
+    print("preflight estatico OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
