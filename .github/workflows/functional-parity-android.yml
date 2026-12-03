@@ -14,6 +14,10 @@ on:
         description: "Oracle Linux release asset"
         required: true
         default: "opencode-linux-x64.tar.gz"
+      mutating:
+        description: "Also probe POST/PUT/PATCH/DELETE with an empty body"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -57,22 +61,28 @@ jobs:
           scripts/build-termux-elf.sh --out "$PWD/dist"
           scripts/verify-elf.sh "$PWD/dist/opencode-rust-android"
 
-      - name: Prepare bionic rootfs for qemu
+      - name: Prepare Termux rootfs for qemu
         run: |
           set -euo pipefail
-          SYSROOT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot"
-          ROOT=/tmp/android-root
-          rm -rf "$ROOT"
-          mkdir -p "$ROOT/system/bin" "$ROOT/system/lib64"
-          LINKER="$(find "$SYSROOT" -type f -name linker64 | head -1)"
-          test -n "$LINKER"
-          cp "$LINKER" "$ROOT/system/bin/linker64"
-          chmod 0755 "$ROOT/system/bin/linker64"
-          for lib in libc.so libdl.so libm.so; do
-            SRC="$(find "$SYSROOT/usr/lib/aarch64-linux-android" -name "$lib" | head -1)"
-            if [ -n "$SRC" ]; then cp "$SRC" "$ROOT/system/lib64/$lib"; fi
+          ROOT=/tmp/termux-root
+          rm -rf "$ROOT" && mkdir -p "$ROOT"
+          IMAGE=""
+          for tag in aarch64 latest; do
+            if docker pull --platform linux/arm64 "termux/termux-docker:$tag"; then
+              IMAGE="termux/termux-docker:$tag"
+              break
+            fi
           done
-          ls -l "$ROOT/system/bin" "$ROOT/system/lib64"
+          test -n "$IMAGE"
+          CID="$(docker create --platform linux/arm64 "$IMAGE")"
+          docker export "$CID" | tar -x -C "$ROOT"
+          docker rm "$CID" >/dev/null
+          ls -l "$ROOT/system/bin/linker64"
+          test -x "$ROOT/system/bin/linker64"
+          for dir in oc-rust-home oc-oracle-home oc-rust-xdg oc-oracle-xdg oc-project; do
+            mkdir -p "$ROOT/tmp/$dir" "/tmp/$dir"
+          done
+          git -C "$ROOT/tmp/oc-project" init -q 2>/dev/null || true
           echo "ROOT=$ROOT" >> "$GITHUB_ENV"
           echo "QEMU_LD_PREFIX=$ROOT" >> "$GITHUB_ENV"
           set +e
@@ -82,7 +92,7 @@ jobs:
           set -e
           echo "$OUT"
           if [ "$RC" -ne 0 ]; then
-            echo "qemu could not start the bionic ELF (rc=$RC)" >&2
+            echo "qemu could not start the Termux ELF (rc=$RC)" >&2
             exit 1
           fi
 
@@ -108,7 +118,7 @@ jobs:
       - name: Start Android ELF under qemu and oracle natively
         run: |
           set -euo pipefail
-          cd /tmp/oc-project
+          cd "$ROOT/tmp/oc-project"
           HOME=/tmp/oc-rust-home \
           XDG_CONFIG_HOME=/tmp/oc-rust-xdg/config \
           XDG_DATA_HOME=/tmp/oc-rust-xdg/data \
@@ -142,6 +152,7 @@ jobs:
             --rust http://127.0.0.1:4098 \
             --oracle http://127.0.0.1:4099 \
             --contract contracts/${{ inputs.version }}.json \
+            ${{ inputs.mutating && '--mutating' || '' }} \
             --out reports/translation/${{ inputs.version }}/parity-http-android.json
 
       - name: Stop servers
