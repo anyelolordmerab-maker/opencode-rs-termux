@@ -37,16 +37,21 @@ jobs:
           run-id: ${{ inputs.opentui_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Install Rust
-        run: |
-          rustup toolchain install 1.99.0 --profile minimal
-          rustup default 1.99.0
-          rustup target add --toolchain 1.99.0 aarch64-linux-android
-
       - name: Fetch official cli-rs
         run: |
           chmod +x scripts/fetch-cli-rs.sh
           scripts/fetch-cli-rs.sh "${{ inputs.cli_ref }}" vendor/cli-rs
+
+      - name: Install the cli-rs pinned toolchain + Android std
+        run: |
+          set -euo pipefail
+          MANIFEST=vendor/cli-rs/packages/cli-rs/rust-toolchain.toml
+          TC="$(sed -n 's/^channel = "\(.*\)"/\1/p' "$MANIFEST")"
+          test -n "$TC"
+          echo "cli-rs toolchain: $TC"
+          rustup toolchain install "$TC" --profile minimal
+          rustup target add --toolchain "$TC" aarch64-linux-android
+          echo "RUSTUP_TOOLCHAIN=$TC" >> "$GITHUB_ENV"
 
       - name: Verify cli-rs layout (fail fast)
         run: |
