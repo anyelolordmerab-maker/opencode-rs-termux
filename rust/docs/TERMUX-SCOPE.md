@@ -11,8 +11,8 @@ frente web ni escritorio, porque el usuario los usa en terminal.
 | `core` | `oc-core` 204 `.rs`, base v2.0.24 | Delta semántico v2.0.24 → v2.4.3 |
 | `ai` | `oc-ai` 111 `.rs` | Adaptadores/cassettes 2.4.3 |
 | `schema` + `protocol` | `oc-schema` 50 `.rs`, contrato 195 | — |
-| `cli` | `oc-cli` v2.0.24 | Integrar `packages/cli-rs` v2.4.3 |
-| `tui` | `oc-tui` v2.0.24 | Integrar TUI de `cli-rs` v2.4.3 |
+| `cli` | `oc-cli` v2.0.24 | Integrar `packages/cli-rs` v2.4.3; fuente se obtiene con `scripts/fetch-cli-rs.sh 2.4.3` |
+| `tui` | `oc-tui` v2.0.24 | Integrar TUI de `cli-rs` v2.4.3 (mismo fetch) |
 | `plugin` / `plugins` | `oc-plugin-host`, sin Bun embebido | ABI Rust para plugins reales |
 | `codemode` | Parcial: `oc-core/src/tool/codemode.rs` y seam en `EngineOptions` | Completar intérprete y catálogo |
 | `process-daemon` | `oc-pty` 4 `.rs` + PTY in-process | Paridad completa del daemon PTY |
