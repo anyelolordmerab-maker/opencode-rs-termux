@@ -6,9 +6,10 @@ Secondary donors: `vakandi/opencode-rust`, `ChrisFeldmeier/OpenCodeRust` (MIT).
 
 ## Why this order
 
-`Eternal130/OpenCode-Rust` covers **111/115 non-experimental v2.4.3 operations
-(96.5%)** and **138/190 total operations (72.6%)**. It is the only community repo
-that already speaks the `/api/...` v2.4.3 surface.
+`Eternal130/OpenCode-Rust` covers **112/116 non-experimental v2.4.3 operations
+(96.6%)** and **141/195 total operations (72.3%)**. It is the only community repo
+that already speaks the `/api/...` v2.4.3 surface. Upstream `packages/cli-rs`
+already provides the v2.4.3 Rust CLI/TUI client.
 
 The four missing core operations are:
 
@@ -17,7 +18,7 @@ The four missing core operations are:
 - `POST /api/debug/heap-dump`
 - `POST /api/integration/{id}/connect/external`
 
-The other 48 missing operations are experimental. They should be a separate wave,
+The other 50 missing operations are experimental. They should be a separate wave,
 not a reason to delay the core port.
 
 ## Donor mapping
