@@ -29,6 +29,29 @@ cobertura por capas, no sólo por número de endpoints.
 | TUI | Sí | `oc-tui` (207 `.rs`), `oc-tui-core` | Base v2.0.24; OpenTUI en Android requiere parches |
 | Runtime/Android | No publicado | Sin target `aarch64-linux-android` | Termios, pthread, OpenTUI, TLS, PTY, rutas XDG |
 
+## 2.1 Mapa de crates del donante (evidencia directa)
+
+| Crate | `.rs` | Responsabilidad verificada |
+|---|---:|---|
+| `oc-core` | 204 | sesiones, mensajes, DB, tools, permisos, MCP, hooks, PTY persistente |
+| `oc-tui` | 207 | pantallas, editor, diffs, temas, keymaps, diálogos |
+| `oc-ai` | 111 | proveedores LLM, streaming, tool calls, cassettes |
+| `oc-schema` | 50 | schemas y tipos compartidos |
+| `oc-cli` | 48 | comandos, `serve`, `run`, `tui`, `api`, `models` |
+| `oc-server` | 48 | rutas HTTP/SSE, auth, PTY WS, static assets |
+| `oc-util` | 18 | paths, logging, procesos, entorno |
+| `oc-plugin-host` | 14 | host de plugins Bun/JS |
+| `oc-theme` | 12 | temas |
+| `oc-client` | 10 | cliente HTTP |
+| `oc-tui-core` | 7 | núcleo de render/input |
+| `oc-syntax` | 5 | resaltado |
+| `oc-pty` | 4 | daemon PTY |
+| `oc-http` | 1 | capa HTTP |
+
+Esto confirma que el donante **no es sólo un servidor**: cubre CLI, TUI, core,
+AI, DB, MCP, plugins y PTY. Lo que no cubre es el target Android ni el delta
+exacto v2.4.3.
+
 ## 3. Cobertura HTTP medida
 
 | Métrica | Valor |
