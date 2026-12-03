@@ -205,9 +205,11 @@ El 2026-12-03 se corrió el workflow con `version=2.4.4`, `base=2.4.3`,
   `reports/translation/2.4.4/PLAN.md` y el artefacto `translation-2.4.4`.
 
 Esto demuestra que el pipeline detecta una versión posterior y produce el plan
-sin tocar el objetivo congelado 2.4.3. El registro HTTP falló por una dependencia
-de `packages/tui` (`react/jsx-dev-runtime`); el workflow ya instala las
-dependencias de `packages/tui` y `packages/cli` para la próxima corrida.
+sin tocar el objetivo congelado 2.4.3. La corrida final también grabó 1 caso CLI,
+2 casos HTTP y generó el front door. Los dos ajustes necesarios quedaron en el
+workflow: instalar el peer `react` que importa el TUI al arrancar `serve`, y
+dejar que el front door sea dueño del puerto con `--port {port}` (sin `--port`
+en `app record --http`).
 
 ## 9. Automatización
 

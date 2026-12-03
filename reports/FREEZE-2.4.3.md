@@ -65,6 +65,7 @@ El workflow `rust-translate.yml` corrió con `version=2.4.4`, `base=2.4.3`,
 
 - contrato 2.4.4: **201 operaciones (116 core, 85 experimentales)**;
 - frente a 2.4.3: **+6 experimentales, 0 cambios en core**;
-- se generaron contrato, lock, plan y artefacto de traducción.
+- se generaron contrato, lock, plan y artefacto de traducción;
+- la corrida final grabó 1 caso CLI, 2 casos HTTP y generó el front door.
 
 No se adoptó 2.4.4: el objetivo sigue congelado en 2.4.3.
