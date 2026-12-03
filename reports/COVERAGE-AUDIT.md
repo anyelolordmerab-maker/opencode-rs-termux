@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-03
 Fuente normativa: `OpenCode-2.4.3-servidor-Rust-informe-final.docx`
-Contrato medido: `rust/crates/server/src/endpoints.rs` (190 operaciones)
+Contrato canónico: `contracts/2.4.3.json` (OpenAPI upstream, 195 operaciones)
 Donante principal: `Eternal130/OpenCode-Rust` @ `cf5d0754c359660e43cc2036bed41fc8ced8066b` (MIT)
 
 ## 1. Qué dice el informe y qué se verificó
@@ -25,8 +25,8 @@ cobertura por capas, no sólo por número de endpoints.
 | Herramientas/permisos | Sí | 14 tools, `permission/*`, `file_*`, `hooks.rs` | Aprobación de skills MCP por versión (v2.4.3) |
 | Persistencia SQLite | Sí | `oc-core/src/database/*`, esquema drizzle-compatible | Migraciones v2.4.3 no probadas en ambos sentidos |
 | MCP/LSP/plugins | Sí | `oc-core/src/mcp/*`, `oc-plugin-host` | OAuth/pooling/event streams de v2.4.3; Bun en Android |
-| CLI | Sí | `oc-cli` (48 `.rs`) | Base v2.0.24, no v2.4.3 |
-| TUI | Sí | `oc-tui` (207 `.rs`), `oc-tui-core` | Base v2.0.24; OpenTUI en Android requiere parches |
+| CLI | Sí, y upstream | `oc-cli` (48 `.rs`) + `packages/cli-rs` de v2.4.3 | El cliente upstream `cli-rs` es Rust real y ya es 2.4.3 |
+| TUI | Sí, y upstream | `oc-tui` (207 `.rs`) + `packages/cli-rs/crates/tui` de v2.4.3 | El TUI upstream es 2.4.3; OpenTUI en Android requiere parches |
 | Runtime/Android | No publicado | Sin target `aarch64-linux-android` | Termios, pthread, OpenTUI, TLS, PTY, rutas XDG |
 
 ## 2.1 Mapa de crates del donante (evidencia directa)
@@ -56,14 +56,14 @@ exacto v2.4.3.
 
 | Métrica | Valor |
 |---|---:|
-| Operaciones del contrato v2.4.3 | 190 |
-| Core | 115 |
-| Experimentales | 75 |
+| Operaciones del contrato v2.4.3 | 195 |
+| Core | 116 |
+| Experimentales | 79 |
 | Operaciones del OpenAPI Eternal130 | 142 |
-| Cubiertas por Eternal130 | 138 |
-| Cobertura total | 72,6 % |
-| Cobertura core | 96,5 % |
-| Cobertura experimental | 36,0 % |
+| Cubiertas por Eternal130 | 141 |
+| Cobertura total | 72,3 % |
+| Cobertura core | 96,6 % |
+| Cobertura experimental | 36,7 % |
 
 ### 3.1 Faltan 4 endpoints core
 
@@ -72,20 +72,19 @@ exacto v2.4.3.
 - `POST /api/debug/heap-dump`
 - `POST /api/integration/{id}/connect/external`
 
-### 3.2 Faltan 48 experimentales
+### 3.2 Faltan 50 experimentales
 
 Por prefijo: `push` 9, `artifacts` 7, `automation` 6, `generate` 5, `space` 5,
-`machine` 3, `fs` 2, `job` 2, `voice` 2, y uno cada uno de `blob`, `browser`,
-`flag`, `media`, `skill`, `usage`, `client-mcp`.
+`machine` 4, `fs` 2, `client-mcp` 2, `job` 2, `voice` 2, y uno cada uno de
+`blob`, `browser`, `flag`, `media`, `skill` y `usage`.
 
-### 3.3 Operaciones del donante que ya no existen en v2.4.3
+### 3.3 Operación del donante que no existe en v2.4.3
 
-- `GET /api/experimental/persistent-pty/{id}/connect`
-- `GET /api/pty/{id}/connect`
-- `POST /api/experimental/generate`
 - `POST /api/plugin/install`
 
-Deben quedar como alias de compatibilidad o eliminarse con nota explícita.
+Las rutas `persistent-pty/{ptyID}/connect`, `pty/{ptyID}/connect` y
+`experimental/generate` **sí** están en el OpenAPI de v2.4.3; la tabla Rust de
+190 operaciones las omitía. El contrato congelado de 195 las incluye.
 
 ## 4. Cobertura no-HTTP que el informe exige y no se mide con OpenAPI
 
@@ -106,7 +105,7 @@ pruebas diferenciales de:
 
 Eternal130 cubre **casi todo el core HTTP** y una parte importante del dominio,
 pero **no es un binario v2.4.3 ni un binario Android**. El trabajo restante no es
-“traducir de nuevo”: es (a) cerrar 4 core + 48 experimentales, (b) probar el delta
+“traducir de nuevo”: es (a) cerrar 4 core + 50 experimentales, (b) probar el delta
 v2.0.24 → v2.4.3, (c) portar el runtime a Bionic y (d) demostrar comportamiento
 con replay/shadow, no sólo con rutas.
 

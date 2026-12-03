@@ -38,6 +38,8 @@ UPSTREAM="$ROOT/upstream/$VERSION"
 REPORTS="$ROOT/reports/translation/$VERSION"
 CONTRACT="$ROOT/contracts/$VERSION.json"
 BASE_CONTRACT="$ROOT/contracts/$BASE.json"
+CLI_ENTRY="$UPSTREAM/packages/cli/src/index.ts"
+CLI_RS="$UPSTREAM/packages/cli-rs"
 RA="${RUST_ANYTHING:-rust-anything}"
 
 mkdir -p "$REPORTS" "$ROOT/contracts"
@@ -56,7 +58,15 @@ fi
 
 echo "== contract"
 python3 "$ROOT/scripts/contract-extract.py" "$UPSTREAM" \
-  --version "$VERSION" --prefer auto -o "$CONTRACT"
+  --version "$VERSION" --prefer openapi -o "$CONTRACT"
+
+echo "== freeze lock"
+"$ROOT/scripts/freeze-version.sh" "$VERSION" --no-clone \
+  --upstream-dir "$UPSTREAM" --base "$BASE" || true
+
+if [ -f "$CLI_RS" ]; then
+  echo "== upstream Rust client detected: packages/cli-rs (CLI + TUI)"
+fi
 
 if [ -f "$BASE_CONTRACT" ]; then
   echo "== diff against $BASE"
@@ -75,7 +85,10 @@ echo "== rust-anything map"
 
 if [ "$BOOTSTRAP" = "1" ]; then
   echo "== rust-anything app record (CLI)"
-  "$RA" app record "$UPSTREAM" -- "$UPSTREAM/packages/opencode/src/index.ts" || true
+  "$RA" app record "$UPSTREAM" -- bun "$CLI_ENTRY" || true
+  echo "== rust-anything app record (HTTP)"
+  "$RA" app record --http --port 4099 "$UPSTREAM" -- \
+    bun "$CLI_ENTRY" serve --port '{port}' || true
   echo "== rust-anything app front-door"
   "$RA" app front-door "$UPSTREAM" --json > "$REPORTS/front-door.json" || true
 fi
@@ -87,19 +100,38 @@ Base contract: \`contracts/$BASE.json\`
 New contract:  \`contracts/$VERSION.json\`
 Upstream:      \`upstream/$VERSION\` (\`$REF\`)
 
-## 1. Contract
+## 1. Contract and frozen lock
 
 \`\`\`
-python3 scripts/contract-extract.py upstream/$VERSION --version $VERSION --prefer auto -o contracts/$VERSION.json
+python3 scripts/contract-extract.py upstream/$VERSION --version $VERSION --prefer openapi -o contracts/$VERSION.json
 python3 scripts/contract-diff.py contracts/$BASE.json contracts/$VERSION.json \\
   --json-out reports/translation/$VERSION/contract-diff.json \\
   --md-out  reports/translation/$VERSION/contract-diff.md
 \`\`\`
 
+The canonical contract is the upstream OpenAPI, not a hand-written Rust table.
+The lock is \`versions/$VERSION.lock.json\`: upstream commit, contract SHA-256,
+counts, donor commit and artifact identity.
+
 Port every **added** endpoint first.  Keep removed endpoints as compatibility
 aliases until the old clients are gone.
 
-## 2. Whole-app shape
+## 2. Upstream Rust client
+
+OpenCode ships \`packages/cli-rs\` since 2.4.x: a Rust CLI + TUI
+(\`opencode-native\`) that is a client of the TypeScript server.  It is newer
+than the donor's v2.0.24 client and must be the base for the CLI/TUI layers.
+
+\`\`\`
+cd upstream/$VERSION/packages/cli-rs
+bun run cargo build --release --bin opencode-native
+\`\`\`
+
+The donor remains the base for the Rust **server/core/AI/PTY** layers.  Do not
+port the donor TUI/CLI over the upstream \`cli-rs\` unless \`cli-rs\` lacks a
+specific command or screen.
+
+## 3. Whole-app shape
 
 \`\`\`
 rust-anything analyze upstream/$VERSION --whole-app --json -o reports/translation/$VERSION/analyze.json
@@ -108,15 +140,22 @@ rust-anything map upstream/$VERSION --write
 
 The map is \`upstream/$VERSION/rust/PORT_MAP.md\`.  Every row is a unit.
 
-## 3. Front door and recordings
+## 4. Front door and recordings
+
+Use absolute paths: \`rust-anything\` changes directory, so a relative
+\`upstream/...\` path breaks.  The 2.4.x CLI entrypoint is
+\`packages/cli/src/index.ts\` (not \`packages/opencode\`).
 
 \`\`\`
-rust-anything app record upstream/$VERSION -- bun packages/opencode/src/index.ts
-rust-anything app record --http --port 4099 upstream/$VERSION -- bun packages/opencode/src/index.ts serve --port {port}
-rust-anything app front-door upstream/$VERSION
+ROOT="\$(pwd)"
+CLI="\$ROOT/upstream/$VERSION/packages/cli/src/index.ts"
+rust-anything app record "\$ROOT/upstream/$VERSION" -- bun "\$CLI"
+rust-anything app record --http --port 4099 "\$ROOT/upstream/$VERSION" -- \\
+  bun "\$CLI" serve --port '{port}'
+rust-anything app front-door "\$ROOT/upstream/$VERSION"
 \`\`\`
 
-## 4. Per-unit loop (repeat for every row in PORT_MAP.md)
+## 5. Per-unit loop (repeat for every row in PORT_MAP.md)
 
 \`\`\`
 UNIT='<unit-id>'
@@ -135,7 +174,7 @@ rust-anything app replay upstream/$VERSION --build <rust-binary>
 Never wire a unit before \`gate\` passes.  Keep the kill switch
 \`RUST_ANYTHING_UNIT_<NAME>=original\` until replay is green.
 
-## 5. Server parity gates
+## 6. Server parity gates
 
 \`\`\`
 rust-anything app replay upstream/$VERSION --build <rust-binary>
@@ -153,7 +192,7 @@ Definition of done for the server:
 - shadow and drift green.
 - \`app lift\` produces a pure Rust app with no fallback.
 
-## 6. Termux ELF
+## 7. Termux ELF
 
 \`\`\`
 scripts/build-termux-elf.sh --donor-ref <pinned-ref> --out dist
@@ -168,7 +207,7 @@ scripts/termux-test-donor.sh
 python3 scripts/termux-test-tui.py
 \`\`\`
 
-## 7. Version bump checklist
+## 8. Version bump checklist
 
 - [ ] \`contracts/$VERSION.json\` committed.
 - [ ] \`reports/translation/$VERSION/contract-diff.md\` reviewed.

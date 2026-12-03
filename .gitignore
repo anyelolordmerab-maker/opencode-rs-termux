@@ -5,3 +5,5 @@ dist/
 target/
 reference/opentui-rust/target/
 reference/opentui-rust/**/target/
+
+community/

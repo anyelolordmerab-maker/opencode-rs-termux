@@ -49,6 +49,16 @@ def rust_stats(path: Path) -> dict:
 
 
 def parse_contract(path: Path) -> list[tuple[str, str]]:
+    """Read the canonical contract JSON, falling back to the Rust table."""
+    if path.suffix == ".json":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return sorted(
+            {
+                (entry["method"].upper(), entry["path"])
+                for entry in data.get("endpoints", [])
+                if entry.get("method") and entry.get("path")
+            }
+        )
     text = path.read_text(encoding="utf-8")
     result: list[tuple[str, str]] = []
     for block in re.findall(r"Endpoint\s*\{(.*?)\}", text, re.S):
@@ -93,7 +103,10 @@ def format_bytes(value: int) -> str:
 
 
 def main() -> int:
-    contract = parse_contract(ROOT / "rust/crates/server/src/endpoints.rs")
+    canonical = ROOT / "contracts/2.4.3.json"
+    fallback = ROOT / "rust/crates/server/src/endpoints.rs"
+    contract_path = canonical if canonical.exists() else fallback
+    contract = parse_contract(contract_path)
     contract_n = normalized(contract)
     core = {item for item in contract_n if "/experimental/" not in item[1]}
     experimental = contract_n - core

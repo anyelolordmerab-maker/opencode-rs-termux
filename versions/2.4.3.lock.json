@@ -1,0 +1,45 @@
+{
+  "version": "2.4.3",
+  "frozen_at": "2026-12-03T00:00:00Z",
+  "upstream": {
+    "repo": "anomalyco/opencode",
+    "tag": "v2.4.3",
+    "commit": "4e517ca4987fd57daffef1b47dd16c31c165b114",
+    "released_at": "2026-11-29T19:38:33Z"
+  },
+  "contract": {
+    "path": "contracts/2.4.3.json",
+    "sha256": "928715673f88ea955e4d3c98d78c41726128c26fb3949a0a8aaff68036655cec",
+    "operations": 195,
+    "core": 116,
+    "experimental": 79,
+    "source": "reference/protocol/openapi.json at v2.4.3",
+    "openapi_sha256": "bc555d388c3f484b42544a012652fdd915fba1b00309881570ae176f09b1e6da"
+  },
+  "upstream_rust_client": {
+    "path": "packages/cli-rs",
+    "role": "Rust CLI + TUI client of the TypeScript server",
+    "status": "shipped by upstream; canonical client for v2.4.3"
+  },
+  "donor": {
+    "repo": "Eternal130/OpenCode-Rust",
+    "commit": "cf5d0754c359660e43cc2036bed41fc8ced8066b",
+    "license": "MIT",
+    "role": "Rust server/core/AI/PTY accelerator",
+    "openapi_operations": 142,
+    "covered_operations": 141,
+    "covered_core": 112,
+    "covered_experimental": 29
+  },
+  "android_artifact": {
+    "run": 47101674227,
+    "name": "opencode-rust-android-cf5d0754c359",
+    "bytes": 59480750,
+    "downloaded": false
+  },
+  "notes": [
+    "Freeze targets 2.4.3; 2.4.4 exists but is intentionally not adopted.",
+    "The canonical contract is the upstream OpenAPI (195), not the 190-row Rust client table.",
+    "The donor server is the base for the missing Rust server; upstream cli-rs is the base for CLI/TUI."
+  ]
+}

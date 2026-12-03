@@ -13,6 +13,16 @@ projects. The pinned commits are the ones analyzed on 2026-12-03.
 - Fetch: `scripts/fetch-eternal130.sh` (pins the commit above; source is not
   committed to keep this repository small).
 
+## anomalyco/opencode `packages/cli-rs`
+
+- Source: https://github.com/anomalyco/opencode
+- Tag: `v2.4.3`
+- Commit: `4e517ca4987fd57daffef1b47dd16c31c165b114`
+- License: MIT
+- Use: canonical Rust CLI + TUI client (`opencode-native`) for v2.4.3.
+- Note: the TypeScript server remains upstream; `cli-rs` is a client, not a
+  replacement for the Rust server.
+
 ## vakandi/opencode-rust
 
 - Source: https://github.com/vakandi/opencode-rust

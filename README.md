@@ -13,12 +13,14 @@ future upstream versions.
 
 ## Current state
 
-- The HTTP contract v2.4.3 has **190 operations** (115 core, 75 experimental).
-- `Eternal130/OpenCode-Rust` covers **138/190 (72.6 %)**, **111/115 core
-  (96.5 %)**, **27/75 experimental (36 %)**.
+- The HTTP contract v2.4.3 has **195 operations** (116 core, 79 experimental).
+- `Eternal130/OpenCode-Rust` covers **141/195 (72.3 %)**, **112/116 core
+  (96.6 %)**, **29/79 experimental (36.7 %)**.
 - The donor is MIT, pinned at `cf5d0754c359660e43cc2036bed41fc8ced8066b`.
 - A native `aarch64-linux-android` `opencode-rust` ELF (CLI + TUI + server) is
   built by `build-donor-server-android.yml` and uploaded as a GitHub artifact.
+- Upstream 2.4.x also ships `packages/cli-rs`, a Rust CLI + TUI client; it is
+  the base for the client layers, while the donor is the base for the server.
 - Nothing is downloaded to the phone automatically; installation is explicit.
 
 ## Reproduce a new version

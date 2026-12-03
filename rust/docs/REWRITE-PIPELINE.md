@@ -31,6 +31,18 @@ git -C donor checkout "$DONOR_REF"
 Registrar en `THIRD_PARTY.md`: repo, commit, licencia, SHA-256 de artefactos.
 Sin este paso no hay auditoría posible.
 
+## 1.1 Congelar la versión (obligatorio)
+
+```bash
+scripts/freeze-version.sh "$VERSION" --base "$BASE_VERSION" \
+  --donor-ref "$DONOR_REF"
+```
+
+Escribe `contracts/<version>.json` y `versions/<version>.lock.json` con commit
+upstream, SHA-256 del contrato, conteos, commit del donante y artefacto Android.
+Ese lock es la fuente de verdad; ninguna corrida posterior puede usar otro
+commit sin cambiar el lock.
+
 ## 2. Extraer el contrato de la versión nueva
 
 ```bash
@@ -52,6 +64,19 @@ Clasificar cada diferencia:
 - **changed** (schema/params/responses): test de contrato nuevo antes de tocar
   el handler.
 
+## 2.1 Cliente Rust upstream
+
+Desde 2.4.x, OpenCode incluye `packages/cli-rs`: un CLI + TUI Rust
+(`opencode-native`) que es cliente del servidor TypeScript. Es más nuevo que el
+cliente del donante (v2.0.24), así que **el cliente y el TUI se toman de
+`cli-rs`**, no se portan desde el donante. El donante se usa para
+servidor/core/AI/PTY.
+
+```bash
+cd "upstream/$VERSION/packages/cli-rs"
+bun run cargo build --release --bin opencode-native
+```
+
 ## 3. Análisis y mapa de unidades
 
 ```bash
@@ -72,10 +97,10 @@ cada unidad esté cableada.
 
 ```bash
 rust-anything app record "upstream/$VERSION" -- \
-  bun "upstream/$VERSION/packages/opencode/src/index.ts"
+  bun "$PWD/upstream/$VERSION/packages/cli/src/index.ts"
 
 rust-anything app record --http --port 4099 "upstream/$VERSION" -- \
-  bun "upstream/$VERSION/packages/opencode/src/index.ts" serve --port {port}
+  bun "$PWD/upstream/$VERSION/packages/cli/src/index.ts" serve --port {port}
 
 rust-anything app front-door "upstream/$VERSION"
 ```
@@ -90,7 +115,7 @@ Para cada fila de `PORT_MAP.md`:
 ```bash
 UNIT='<unit-id>'
 CRATE='<crate-name>'
-WORKLOAD='bun upstream/'"$VERSION"'/packages/opencode/src/index.ts --version'
+WORKLOAD='bun "$PWD/upstream/'"$VERSION"'/packages/cli/src/index.ts" --version'
 
 rust-anything bridge "upstream/$VERSION" "$UNIT" --lang ts
 rust-anything record "upstream/$VERSION/rust/$CRATE" --count 200 -- <test-command>
@@ -157,8 +182,8 @@ python3 scripts/termux-test-tui.py
 
 ## 8. Añadir una versión futura: checklist
 
-- [ ] Tag y commit upstream fijados y registrados.
-- [ ] `contracts/<version>.json` generado y commiteado.
+- [ ] Tag y commit upstream fijados en `versions/<version>.lock.json`.
+- [ ] `contracts/<version>.json` generado desde OpenAPI y commiteado.
 - [ ] `contract-diff.md` revisado; cada added tiene unidad dueña.
 - [ ] `upstream/<version>/rust/PORT_MAP.md` commiteado.
 - [ ] Cada unidad: bridge/record/go/gate/wire/replay.

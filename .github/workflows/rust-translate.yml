@@ -33,7 +33,7 @@ on:
       workload:
         description: "Workload command for rust-anything go"
         required: false
-        default: "bun packages/opencode/src/index.ts --version"
+        default: "bun packages/cli/src/index.ts --version"
       publish:
         description: "Commit contracts/reports back to main"
         type: boolean
@@ -82,11 +82,20 @@ jobs:
         with:
           bun-version: "1.4.5"
 
-      - name: Install OpenCode agent CLI
+      - name: Install OpenCode agent CLI (v2 release)
+        env:
+          OPENCODE_CLI_VERSION: v2.4.3
         run: |
           set -euo pipefail
-          npm install -g opencode-ai@2.4.3 || curl -fsSL https://opencode.ai/install | bash
-          export PATH="$HOME/.opencode/bin:$PATH"
+          # npm opencode-ai is the OpenCode 1 line and has no 2.x release.
+          # The 2.x CLI is distributed as a GitHub release asset.
+          mkdir -p /tmp/opencode-cli
+          curl -fsSL -o /tmp/opencode-cli/opencode.tar.gz \
+            "https://github.com/anomalyco/opencode/releases/download/${OPENCODE_CLI_VERSION}/opencode-linux-x64.tar.gz"
+          tar -xzf /tmp/opencode-cli/opencode.tar.gz -C /tmp/opencode-cli
+          BIN="$(find /tmp/opencode-cli -type f -name opencode -perm -u+x | head -1)"
+          test -n "$BIN"
+          sudo install -m 0755 "$BIN" /usr/local/bin/opencode
           opencode --version
 
       - name: Write Apinex config (secret never printed)
@@ -142,10 +151,12 @@ jobs:
       - name: Record CLI and HTTP cases
         run: |
           set -euo pipefail
-          V="upstream/${{ inputs.version }}"
-          rust-anything app record "$V" -- bun "$V/packages/opencode/src/index.ts" || true
+          V="$PWD/upstream/${{ inputs.version }}"
+          CLI="$V/packages/cli/src/index.ts"
+          test -f "$CLI"
+          rust-anything app record "$V" -- bun "$CLI" || true
           rust-anything app record --http --port 4099 "$V" -- \
-            bun "$V/packages/opencode/src/index.ts" serve --port {port} || true
+            bun "$CLI" serve --port '{port}' || true
           rust-anything app front-door "$V" || true
 
       - name: Port units
@@ -187,8 +198,8 @@ jobs:
           set -euo pipefail
           V="upstream/${{ inputs.version }}"
           rust-anything app replay "$V" --build "$V/rust/target/release/opencode" || true
-          rust-anything app shadow "$V" -- bun "$V/packages/opencode/src/index.ts" --version || true
-          rust-anything app drift  "$V" -- bun "$V/packages/opencode/src/index.ts" --version || true
+          rust-anything app shadow "$V" -- bun "$V/packages/cli/src/index.ts" --version || true
+          rust-anything app drift  "$V" -- bun "$V/packages/cli/src/index.ts" --version || true
 
       - name: Collect reports
         if: always()
