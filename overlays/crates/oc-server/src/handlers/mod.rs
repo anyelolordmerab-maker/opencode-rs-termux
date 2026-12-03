@@ -50,6 +50,7 @@ pub mod pty_state;
 pub mod server;
 pub mod session;
 pub mod shell;
+pub mod push;
 pub mod space;
 
 use axum::middleware::Next;
@@ -81,6 +82,7 @@ pub fn routes() -> Router<SharedState> {
         .merge(server::routes())
         .merge(session::routes())
         .merge(space::routes())
+        .merge(push::routes())
         .merge(shell::routes())
 }
 

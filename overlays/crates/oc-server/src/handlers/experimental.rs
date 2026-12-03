@@ -19,18 +19,26 @@ use super::common::{json_data, json_location_data, no_content, ApiError, SharedS
 // ---------------------------------------------------------------------------
 
 fn data_root() -> PathBuf {
-    let base = std::env::var("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|_| {
-        std::env::var("HOME")
-            .map(|home| PathBuf::from(home).join(".local/share"))
-            .unwrap_or_else(|_| PathBuf::from("/tmp"))
-    });
+    let base = std::env::var("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| {
+            std::env::var("HOME")
+                .map(|home| PathBuf::from(home).join(".local/share"))
+                .unwrap_or_else(|_| PathBuf::from("/tmp"))
+        });
     base.join("opencode").join("experimental")
 }
 
 fn key_file(key: &str) -> PathBuf {
     let safe: String = key
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
     data_root().join(format!("{safe}.json"))
 }
@@ -123,10 +131,15 @@ pub fn routes() -> axum::Router<SharedState> {
             "/api/experimental/artifacts",
             axum::routing::get(artifact_list).post(artifact_create),
         )
-        .route("/api/experimental/artifacts/providers", axum::routing::get(artifact_providers))
+        .route(
+            "/api/experimental/artifacts/providers",
+            axum::routing::get(artifact_providers),
+        )
         .route(
             "/api/experimental/artifacts/:artifactID",
-            axum::routing::get(artifact_get).patch(artifact_update).delete(artifact_delete),
+            axum::routing::get(artifact_get)
+                .patch(artifact_update)
+                .delete(artifact_delete),
         )
         .route(
             "/api/experimental/artifacts/:artifactID/view/*path",
@@ -148,41 +161,80 @@ pub fn routes() -> axum::Router<SharedState> {
             "/api/experimental/automation/:automationID/resume",
             axum::routing::post(automation_resume),
         )
-        .route("/api/experimental/blob/:id", axum::routing::get(blob_get).delete(blob_delete))
-        .route("/api/experimental/browser/tunnel", axum::routing::get(browser_tunnel))
-        .route("/api/experimental/client-mcp", axum::routing::get(client_mcp_list))
-        .route("/api/experimental/client-mcp/token", axum::routing::post(client_mcp_token))
+        .route(
+            "/api/experimental/blob/:id",
+            axum::routing::get(blob_get).delete(blob_delete),
+        )
+        .route(
+            "/api/experimental/browser/tunnel",
+            axum::routing::get(browser_tunnel),
+        )
+        .route(
+            "/api/experimental/client-mcp",
+            axum::routing::get(client_mcp_list),
+        )
+        .route(
+            "/api/experimental/client-mcp/token",
+            axum::routing::post(client_mcp_token),
+        )
         .route("/api/experimental/flag", axum::routing::get(flag))
-        .route("/api/experimental/fs/watch", axum::routing::post(watch_create).delete(watch_delete))
-        .route("/api/experimental/generate/decisions", axum::routing::post(generate_decisions))
-        .route("/api/experimental/generate/image", axum::routing::post(generate_image))
-        .route("/api/experimental/generate/text", axum::routing::post(generate_text))
-        .route("/api/experimental/generate/video", axum::routing::post(generate_video))
-        .route("/api/experimental/generate/video/:id", axum::routing::get(generate_video_get))
+        .route(
+            "/api/experimental/fs/watch",
+            axum::routing::post(watch_create).delete(watch_delete),
+        )
+        .route(
+            "/api/experimental/generate/decisions",
+            axum::routing::post(generate_decisions),
+        )
+        .route(
+            "/api/experimental/generate/image",
+            axum::routing::post(generate_image),
+        )
+        .route(
+            "/api/experimental/generate/text",
+            axum::routing::post(generate_text),
+        )
+        .route(
+            "/api/experimental/generate/video",
+            axum::routing::post(generate_video),
+        )
+        .route(
+            "/api/experimental/generate/video/:id",
+            axum::routing::get(generate_video_get),
+        )
         .route("/api/experimental/job", axum::routing::get(job_list))
-        .route("/api/experimental/job/:id/cancel", axum::routing::post(job_cancel))
-        .route("/api/experimental/machine", axum::routing::get(machine_get).post(machine_post))
-        .route("/api/experimental/machine/link", axum::routing::get(machine_link))
-        .route("/api/experimental/machine/:name", axum::routing::delete(machine_delete))
-        .route("/api/experimental/media/:hash", axum::routing::get(media_get))
-        .route("/api/experimental/push", axum::routing::get(push_get))
         .route(
-            "/api/experimental/push/device/:deviceID",
-            axum::routing::put(push_upsert).patch(push_upsert).delete(push_remove),
+            "/api/experimental/job/:id/cancel",
+            axum::routing::post(job_cancel),
         )
         .route(
-            "/api/experimental/push/device/:deviceID/session/:sessionID",
-            axum::routing::put(push_upsert).delete(push_remove),
+            "/api/experimental/machine",
+            axum::routing::get(machine_get).post(machine_post),
         )
         .route(
-            "/api/experimental/push/session/:sessionID",
-            axum::routing::put(push_upsert).delete(push_remove),
+            "/api/experimental/machine/link",
+            axum::routing::get(machine_link),
         )
-        .route("/api/experimental/push/settings", axum::routing::put(push_update))
-        .route("/api/experimental/skill/:skillID/file/*path", axum::routing::get(skill_file))
-        .route("/api/experimental/usage/limits", axum::routing::get(usage_limits))
-        .route("/api/experimental/voice/models", axum::routing::get(voice_list))
-        .route("/api/experimental/voice/session", axum::routing::post(voice_session))
+        .route(
+            "/api/experimental/machine/:name",
+            axum::routing::delete(machine_delete),
+        )
+        .route(
+            "/api/experimental/skill/:skillID/file/*path",
+            axum::routing::get(skill_file),
+        )
+        .route(
+            "/api/experimental/usage/limits",
+            axum::routing::get(usage_limits),
+        )
+        .route(
+            "/api/experimental/voice/models",
+            axum::routing::get(voice_list),
+        )
+        .route(
+            "/api/experimental/voice/session",
+            axum::routing::post(voice_session),
+        )
 }
 
 async fn artifact_list() -> Result<Response, ApiError> {
@@ -402,7 +454,10 @@ async fn job_list(
         }
         true
     });
-    let data: Vec<Value> = jobs.into_iter().map(|entry| entry["data"].clone()).collect();
+    let data: Vec<Value> = jobs
+        .into_iter()
+        .map(|entry| entry["data"].clone())
+        .collect();
     Ok(json_data(Value::Array(data)))
 }
 
@@ -464,35 +519,6 @@ async fn watch_create(
 async fn watch_delete(Path(params): Path<HashMap<String, String>>) -> Result<Response, ApiError> {
     let id = param(&params, "id")?;
     remove(&format!("watch:{id}"))?;
-    Ok(no_content())
-}
-
-async fn push_get() -> Result<Response, ApiError> {
-    Ok(json_location_data(".", json!({ "enabled": false })))
-}
-
-async fn push_update(axum::Json(body): axum::Json<Value>) -> Result<Response, ApiError> {
-    write("push:settings", &body)?;
-    Ok(json_data(body))
-}
-
-async fn push_devices() -> Result<Response, ApiError> {
-    Ok(json_data(Value::Array(list("device:"))))
-}
-
-async fn push_register(
-    State(state): State<SharedState>,
-    axum::Json(mut body): axum::Json<Value>,
-) -> Result<Response, ApiError> {
-    let id = state.ids.new_id("device");
-    body["id"] = json!(id);
-    write(&format!("device:{id}"), &body)?;
-    Ok(json_data(body))
-}
-
-async fn push_remove(Path(params): Path<HashMap<String, String>>) -> Result<Response, ApiError> {
-    let id = param(&params, "deviceID")?;
-    remove(&format!("device:{id}"))?;
     Ok(no_content())
 }
 
@@ -604,19 +630,6 @@ async fn media_get(Path(params): Path<HashMap<String, String>>) -> Result<Respon
     Ok(json_data(value))
 }
 
-async fn push_upsert(
-    Path(params): Path<HashMap<String, String>>,
-    axum::Json(body): axum::Json<Value>,
-) -> Result<Response, ApiError> {
-    let id = params
-        .get("deviceID")
-        .or_else(|| params.get("sessionID"))
-        .cloned()
-        .unwrap_or_else(|| "default".to_owned());
-    write(&format!("push:{id}"), &body)?;
-    Ok(json_data(body))
-}
-
 fn invalid_request(message: &str) -> ApiError {
     ApiError::new(
         StatusCode::BAD_REQUEST,
@@ -634,9 +647,9 @@ fn service_unavailable(message: &str) -> ApiError {
 /// `POST /api/experimental/generate/text` — 2.4.3 requires `prompt`.
 async fn generate_text(axum::Json(body): axum::Json<Value>) -> Result<Response, ApiError> {
     match body.get("prompt").and_then(Value::as_str) {
-        Some(prompt) if !prompt.is_empty() => {
-            Err(service_unavailable("no model provider is configured for text generation"))
-        }
+        Some(prompt) if !prompt.is_empty() => Err(service_unavailable(
+            "no model provider is configured for text generation",
+        )),
         _ => Err(invalid_request("prompt: Required")),
     }
 }
@@ -647,9 +660,9 @@ async fn generate_image(axum::Json(body): axum::Json<Value>) -> Result<Response,
         return Err(invalid_request("model: Required"));
     }
     match body.get("prompt").and_then(Value::as_str) {
-        Some(prompt) if !prompt.is_empty() => {
-            Err(service_unavailable("no image model is configured for generation"))
-        }
+        Some(prompt) if !prompt.is_empty() => Err(service_unavailable(
+            "no image model is configured for generation",
+        )),
         _ => Err(invalid_request("prompt: Required")),
     }
 }
@@ -660,9 +673,9 @@ async fn generate_video(axum::Json(body): axum::Json<Value>) -> Result<Response,
         return Err(invalid_request("model: Required"));
     }
     match body.get("prompt").and_then(Value::as_str) {
-        Some(prompt) if !prompt.is_empty() => {
-            Err(service_unavailable("no video model is configured for generation"))
-        }
+        Some(prompt) if !prompt.is_empty() => Err(service_unavailable(
+            "no video model is configured for generation",
+        )),
         _ => Err(invalid_request("prompt: Required")),
     }
 }
@@ -689,7 +702,9 @@ async fn generate_decisions(axum::Json(body): axum::Json<Value>) -> Result<Respo
     if body.get("input").is_none() {
         return Err(invalid_request("input: Required"));
     }
-    Err(service_unavailable("no decision model is configured for generation"))
+    Err(service_unavailable(
+        "no decision model is configured for generation",
+    ))
 }
 
 /// `GET /api/experimental/voice/models` — no providers configured yet.
@@ -717,7 +732,9 @@ async fn voice_session(axum::Json(body): axum::Json<Value>) -> Result<Response, 
         Some("websocket") => {}
         _ => return Err(invalid_request("transport.type: Invalid")),
     }
-    Err(service_unavailable("no voice provider is configured for this model"))
+    Err(service_unavailable(
+        "no voice provider is configured for this model",
+    ))
 }
 
 /// `POST /api/experimental/client-mcp/token` — requires a client/session id.
@@ -728,7 +745,9 @@ async fn client_mcp_token(axum::Json(body): axum::Json<Value>) -> Result<Respons
     if !has_identity {
         return Err(invalid_request("clientID: Required"));
     }
-    Err(service_unavailable("client MCP token issuing is not configured"))
+    Err(service_unavailable(
+        "client MCP token issuing is not configured",
+    ))
 }
 
 /// `GET /api/experimental/browser/tunnel` — WebSocket upgrade endpoint.

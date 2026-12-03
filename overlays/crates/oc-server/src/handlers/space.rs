@@ -12,7 +12,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Mutex, OnceLock};
 
 use super::common::{no_content, ApiError, SharedState};
 
@@ -35,54 +34,66 @@ struct SpaceState {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct SpaceDb {
+pub struct SpaceDb {
     epoch: String,
     spaces: BTreeMap<String, SpaceState>,
+    /// Live subscriptions per stream. Not persisted: they describe connected
+    /// clients, so they die with the server instance.
+    #[serde(skip)]
+    subscriptions: BTreeMap<String, BTreeMap<String, u64>>,
 }
 
 impl Default for SpaceDb {
     fn default() -> Self {
-        Self { epoch: new_epoch(), spaces: BTreeMap::new() }
+        Self {
+            epoch: new_epoch(),
+            spaces: BTreeMap::new(),
+            subscriptions: BTreeMap::new(),
+        }
     }
 }
 
 fn new_epoch() -> String {
     use std::time::{SystemTime, UNIX_EPOCH};
-    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
     format!("{nanos:x}")
 }
 
 fn store_path() -> PathBuf {
-    let base = std::env::var("XDG_DATA_HOME").map(PathBuf::from).unwrap_or_else(|_| {
-        std::env::var("HOME")
-            .map(|home| PathBuf::from(home).join(".local/share"))
-            .unwrap_or_else(|_| PathBuf::from("/tmp"))
-    });
+    let base = std::env::var("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| {
+            std::env::var("HOME")
+                .map(|home| PathBuf::from(home).join(".local/share"))
+                .unwrap_or_else(|_| PathBuf::from("/tmp"))
+        });
     base.join("opencode/experimental/space.json")
 }
 
-static DB: OnceLock<Mutex<SpaceDb>> = OnceLock::new();
-static SUBSCRIPTIONS: OnceLock<Mutex<BTreeMap<String, BTreeMap<String, u64>>>> = OnceLock::new();
-
-fn db() -> &'static Mutex<SpaceDb> {
-    DB.get_or_init(|| {
-        let loaded = std::fs::read_to_string(store_path())
-            .ok()
-            .and_then(|text| serde_json::from_str::<SpaceDb>(&text).ok())
-            .unwrap_or_default();
-        Mutex::new(loaded)
-    })
+/// Load the durable store once, when the server instance is built.
+#[must_use]
+pub fn load() -> SpaceDb {
+    std::fs::read_to_string(store_path())
+        .ok()
+        .and_then(|text| serde_json::from_str::<SpaceDb>(&text).ok())
+        .unwrap_or_default()
 }
 
-fn save(state: &SpaceDb) {
-    let path = store_path();
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    if let Ok(text) = serde_json::to_vec(state) {
-        let tmp = path.with_extension("json.tmp");
-        if std::fs::write(&tmp, text).is_ok() {
-            let _ = std::fs::rename(tmp, &path);
+impl SpaceDb {
+    /// Atomically persist the store (tmp + rename).
+    pub fn persist(&self) {
+        let path = store_path();
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(text) = serde_json::to_vec(self) {
+            let tmp = path.with_extension("json.tmp");
+            if std::fs::write(&tmp, text).is_ok() {
+                let _ = std::fs::rename(tmp, &path);
+            }
         }
     }
 }
@@ -96,7 +107,9 @@ fn invalid(message: &str) -> ApiError {
 
 fn valid_name(name: &str) -> bool {
     (1..=128).contains(&name.len())
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
 fn hex(text: &str) -> String {
@@ -156,7 +169,13 @@ fn decode_cursor(text: &str) -> Option<Cursor> {
         "delta" => false,
         _ => return None,
     };
-    Some(Cursor { epoch, revision, after, space, snapshot })
+    Some(Cursor {
+        epoch,
+        revision,
+        after,
+        space,
+        snapshot,
+    })
 }
 
 #[derive(Debug, Deserialize)]
@@ -194,13 +213,19 @@ pub fn routes() -> axum::Router<SharedState> {
         .route("/api/experimental/space", axum::routing::get(list_spaces))
         .route("/api/experimental/space/write", axum::routing::post(write))
         .route("/api/experimental/space/sync", axum::routing::post(sync))
-        .route("/api/experimental/space/subscribe", axum::routing::post(subscribe))
-        .route("/api/experimental/space/unsubscribe", axum::routing::post(unsubscribe))
+        .route(
+            "/api/experimental/space/subscribe",
+            axum::routing::post(subscribe),
+        )
+        .route(
+            "/api/experimental/space/unsubscribe",
+            axum::routing::post(unsubscribe),
+        )
         .route("/api/experimental/space/reset", axum::routing::post(reset))
 }
 
-async fn list_spaces() -> Result<Response, ApiError> {
-    let guard = db().lock().map_err(|e| invalid(&e.to_string()))?;
+async fn list_spaces(State(state): State<SharedState>) -> Result<Response, ApiError> {
+    let guard = state.spaces.lock();
     let data: Vec<Value> = guard
         .spaces
         .iter()
@@ -209,7 +234,10 @@ async fn list_spaces() -> Result<Response, ApiError> {
     Ok(axum::Json(json!({ "data": data })).into_response())
 }
 
-async fn write(axum::Json(payload): axum::Json<WritePayload>) -> Result<Response, ApiError> {
+async fn write(
+    State(state): State<SharedState>,
+    axum::Json(payload): axum::Json<WritePayload>,
+) -> Result<Response, ApiError> {
     if payload.changes.is_empty() || payload.changes.len() > MAX_CHANGES {
         return Err(invalid("changes must contain 1 to 1024 entries"));
     }
@@ -229,14 +257,20 @@ async fn write(axum::Json(payload): axum::Json<WritePayload>) -> Result<Response
         return Err(invalid("values exceed 1 MiB"));
     }
 
-    let mut guard = db().lock().map_err(|e| invalid(&e.to_string()))?;
+    let mut guard = state.spaces.lock();
     let epoch = guard.epoch.clone();
     let mut order: Vec<String> = Vec::new();
     for change in &payload.changes {
         let state = guard.spaces.entry(change.space.clone()).or_default();
         state.revision += 1;
         let revision = state.revision;
-        state.keys.insert(change.key.clone(), KeyState { revision, value: change.value.clone() });
+        state.keys.insert(
+            change.key.clone(),
+            KeyState {
+                revision,
+                value: change.value.clone(),
+            },
+        );
         if !order.contains(&change.space) {
             order.push(change.space.clone());
         }
@@ -259,11 +293,14 @@ async fn write(axum::Json(payload): axum::Json<WritePayload>) -> Result<Response
             })
         })
         .collect();
-    save(&guard);
+    guard.persist();
     Ok(axum::Json(json!({ "spaces": spaces })).into_response())
 }
 
-async fn sync(axum::Json(payload): axum::Json<SyncPayload>) -> Result<Response, ApiError> {
+async fn sync(
+    State(state): State<SharedState>,
+    axum::Json(payload): axum::Json<SyncPayload>,
+) -> Result<Response, ApiError> {
     if payload.spaces.is_empty() || payload.spaces.len() > MAX_SPACES {
         return Err(invalid("spaces must contain 1 to 100 entries"));
     }
@@ -275,7 +312,7 @@ async fn sync(axum::Json(payload): axum::Json<SyncPayload>) -> Result<Response, 
         seen.insert(entry.space.clone(), entry.cursor.clone());
     }
 
-    let guard = db().lock().map_err(|e| invalid(&e.to_string()))?;
+    let guard = state.spaces.lock();
     let mut budget = PAGE_KEYS;
     let mut pages = Vec::new();
     for (space, cursor) in seen {
@@ -351,7 +388,11 @@ async fn sync(axum::Json(payload): axum::Json<SyncPayload>) -> Result<Response, 
             // from the current revision (delta). The lock makes this stable.
             encode_cursor(&Cursor {
                 epoch: guard.epoch.clone(),
-                revision: if is_snapshot { watermark } else { state.revision },
+                revision: if is_snapshot {
+                    watermark
+                } else {
+                    state.revision
+                },
                 after: None,
                 space: space.clone(),
                 snapshot: false,
@@ -376,16 +417,15 @@ async fn sync(axum::Json(payload): axum::Json<SyncPayload>) -> Result<Response, 
     Ok(axum::Json(json!({ "pages": pages })).into_response())
 }
 
-async fn subscribe(axum::Json(payload): axum::Json<StreamSpaces>) -> Result<Response, ApiError> {
+async fn subscribe(
+    State(state): State<SharedState>,
+    axum::Json(payload): axum::Json<StreamSpaces>,
+) -> Result<Response, ApiError> {
     if payload.spaces.is_empty() || payload.spaces.len() > MAX_SPACES {
         return Err(invalid("spaces must contain 1 to 100 entries"));
     }
-    let guard = db().lock().map_err(|e| invalid(&e.to_string()))?;
-    let mut subscriptions = SUBSCRIPTIONS
-        .get_or_init(|| Mutex::new(BTreeMap::new()))
-        .lock()
-        .map_err(|e| invalid(&e.to_string()))?;
-    let stream = subscriptions.entry(payload.stream).or_default();
+    let mut guard = state.spaces.lock();
+    let stream = guard.subscriptions.entry(payload.stream).or_default();
     for entry in &payload.spaces {
         let Some(space) = entry.get("space").and_then(Value::as_str) else {
             return Err(invalid("invalid space"));
@@ -405,15 +445,15 @@ async fn subscribe(axum::Json(payload): axum::Json<StreamSpaces>) -> Result<Resp
     Ok(no_content())
 }
 
-async fn unsubscribe(axum::Json(payload): axum::Json<StreamSpaces>) -> Result<Response, ApiError> {
+async fn unsubscribe(
+    State(state): State<SharedState>,
+    axum::Json(payload): axum::Json<StreamSpaces>,
+) -> Result<Response, ApiError> {
     if payload.spaces.is_empty() || payload.spaces.len() > MAX_SPACES {
         return Err(invalid("spaces must contain 1 to 100 entries"));
     }
-    let mut subscriptions = SUBSCRIPTIONS
-        .get_or_init(|| Mutex::new(BTreeMap::new()))
-        .lock()
-        .map_err(|e| invalid(&e.to_string()))?;
-    let stream = subscriptions.entry(payload.stream).or_default();
+    let mut guard = state.spaces.lock();
+    let stream = guard.subscriptions.entry(payload.stream).or_default();
     for entry in &payload.spaces {
         if let Some(space) = entry.as_str() {
             stream.remove(space);
@@ -422,14 +462,10 @@ async fn unsubscribe(axum::Json(payload): axum::Json<StreamSpaces>) -> Result<Re
     Ok(no_content())
 }
 
-async fn reset(State(_state): State<SharedState>) -> Result<Response, ApiError> {
-    let mut guard = db().lock().map_err(|e| invalid(&e.to_string()))?;
+async fn reset(State(state): State<SharedState>) -> Result<Response, ApiError> {
+    let mut guard = state.spaces.lock();
     guard.epoch = new_epoch();
-    save(&guard);
-    if let Some(subscriptions) = SUBSCRIPTIONS.get() {
-        if let Ok(mut subscriptions) = subscriptions.lock() {
-            subscriptions.clear();
-        }
-    }
+    guard.persist();
+    guard.subscriptions.clear();
     Ok(no_content())
 }

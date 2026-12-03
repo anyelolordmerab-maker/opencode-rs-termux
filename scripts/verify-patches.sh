@@ -22,6 +22,7 @@ git -C "$DONOR" archive "$REF" | tar -x -C "$TMP"
 for required in \
   "$TMP/crates/oc-server/src/handlers/experimental.rs" \
   "$TMP/crates/oc-server/src/handlers/space.rs" \
+  "$TMP/crates/oc-server/src/handlers/push.rs" \
   "$TMP/crates/oc-js-plugin/src/lib.rs" \
   "$TMP/crates/oc-js-plugin/Cargo.toml" \
   "$TMP/crates/oc-plugin-host/src/lib.rs"; do

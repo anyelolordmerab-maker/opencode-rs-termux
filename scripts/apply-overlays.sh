@@ -17,6 +17,7 @@ tar -C "$ROOT/overlays" -cf - . | tar -C "$DONOR" -xf -
 for required in \
   "$DONOR/crates/oc-server/src/handlers/experimental.rs" \
   "$DONOR/crates/oc-server/src/handlers/space.rs" \
+  "$DONOR/crates/oc-server/src/handlers/push.rs" \
   "$DONOR/crates/oc-js-plugin/src/lib.rs" \
   "$DONOR/crates/oc-plugin-host/src/lib.rs"; do
   [ -f "$required" ] || { echo "overlay missing: $required" >&2; exit 1; }
