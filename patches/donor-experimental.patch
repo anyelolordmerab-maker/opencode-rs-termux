@@ -1,9 +1,9 @@
 diff --git a/crates/oc-server/src/handlers/experimental.rs b/crates/oc-server/src/handlers/experimental.rs
 new file mode 100644
-index 0000000..0e83a8b
+index 0000000..342c9c4
 --- /dev/null
 +++ b/crates/oc-server/src/handlers/experimental.rs
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,116 @@
 +//! v2.4.3 experimental operations (50 routes).
 +//!
 +//! Pure Rust handlers. Where a donor subsystem is absent (push relay, browser
@@ -40,6 +40,25 @@ index 0000000..0e83a8b
 +}
 +async fn delete() -> Result<Response, ApiError> {
 +    ok("delete")
++}
++
++// v2.4.3-specific bodies where the generic envelope would diverge.
++async fn machine_get() -> Result<Response, ApiError> {
++    Err(ApiError::new(
++        StatusCode::FORBIDDEN,
++        json!({
++            "_tag": "ForbiddenError",
++            "message": "Machines are disabled; enable experimental.machines",
++        }),
++    ))
++}
++
++async fn usage_limits() -> Result<Response, ApiError> {
++    Ok(json_location_data(".", Value::Null))
++}
++
++async fn flag() -> Result<Response, ApiError> {
++    Ok(json_location_data(".", json!({ "full_codemode": false })))
 +}
 +
 +pub fn routes() -> axum::Router<super::common::SharedState> {
