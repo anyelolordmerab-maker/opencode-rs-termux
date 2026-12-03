@@ -1,0 +1,72 @@
+name: build-opentui-android
+
+# Compila libopentui.a (estática) para aarch64-linux-android desde la fuente
+# upstream. Es la dependencia nativa del CLI/TUI oficial de 2.4.3
+# (packages/cli-rs). Sin Docker: Zig + NDK.
+on:
+  workflow_dispatch:
+    inputs:
+      opentui_ref:
+        description: "OpenTUI ref/tag"
+        required: true
+        default: "v0.9.9"
+      zig_version:
+        description: "Zig version"
+        required: true
+        default: "0.17.1"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: ${{ inputs.zig_version }}
+
+      - name: Locate NDK
+        run: |
+          set -euo pipefail
+          NDK="${ANDROID_NDK_HOME:-}"
+          if [ -z "$NDK" ] || [ ! -d "$NDK" ]; then
+            NDK="$(find /usr/local/lib/android/sdk/ndk -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          fi
+          test -x "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+          echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+          echo "NDK=$NDK" >> "$GITHUB_ENV"
+
+      - name: Build libopentui.a for bionic
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          chmod +x vendor/opentui-recipe/*.sh
+          OPENTUI_REF="${{ inputs.opentui_ref }}" \
+          WORK_DIR="$RUNNER_TEMP/opentui-build" \
+          OUT_LIB="$PWD/dist/libopentui.android-arm64.a" \
+          vendor/opentui-recipe/build-opentui-android-099.sh
+
+      - name: Verify artifact
+        run: |
+          set -euo pipefail
+          LIB=dist/libopentui.android-arm64.a
+          test -f "$LIB"
+          file "$LIB"
+          readelf -h "$LIB" | grep -E 'Class|Machine|Type'
+          sha256sum "$LIB" | tee dist/libopentui.android-arm64.a.sha256
+          ls -lh "$LIB"
+
+      - name: Upload static library
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: libopentui-android-${{ inputs.opentui_ref }}
+          path: |
+            dist/libopentui.android-arm64.a
+            dist/libopentui.android-arm64.a.sha256
+          if-no-files-found: warn
