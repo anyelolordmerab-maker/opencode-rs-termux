@@ -75,11 +75,17 @@ jobs:
           done
           echo "SYSROOT=$SYSROOT" >> "$GITHUB_ENV"
           echo "QEMU_LD_PREFIX=$SYSROOT" >> "$GITHUB_ENV"
-          QEMU_LD_PREFIX="$SYSROOT" qemu-aarch64-static -L "$SYSROOT" \
-            "$PWD/dist/opencode-rust-android" --version 2>&1 || {
-              echo "qemu could not start the bionic ELF" >&2
-              exit 1
-            }
+          set +e
+          OUT="$(QEMU_LD_PREFIX="$SYSROOT" qemu-aarch64-static -L "$SYSROOT" \
+            "$PWD/dist/opencode-rust-android" --version 2>&1)"
+          RC=$?
+          set -e
+          echo "$OUT"
+          if [ "$RC" -ne 0 ]; then
+            echo "qemu could not start the bionic ELF (rc=$RC)" >&2
+            find "$SYSROOT" -name 'libc.so' -o -name 'linker64' | head -20 >&2
+            exit 1
+          fi
 
       - name: Install oracle OpenCode v2.4.3
         run: |

@@ -207,6 +207,18 @@ index 8c2c930..ad3c876 100644
              }
          }
          // An env connection resolves to a key credential
+diff --git a/crates/oc-core/tests/credential_wiring.rs b/crates/oc-core/tests/credential_wiring.rs
+index 7943153..83ca4e6 100644
+--- a/crates/oc-core/tests/credential_wiring.rs
++++ b/crates/oc-core/tests/credential_wiring.rs
+@@ -973,6 +973,7 @@ fn poe_oauth(credential: CredentialValue) -> OAuthValue {
+     match credential {
+         CredentialValue::OAuth(oauth) => oauth,
+         other @ CredentialValue::Key(_) => panic!("poe credential is oauth, got {other:?}"),
++        CredentialValue::External(_) => panic!("poe credential is oauth, got external"),
+     }
+ }
+ 
 diff --git a/crates/oc-server/Cargo.toml b/crates/oc-server/Cargo.toml
 index bde5a91..815ac47 100644
 --- a/crates/oc-server/Cargo.toml

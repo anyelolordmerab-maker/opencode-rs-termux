@@ -1,6 +1,6 @@
 diff --git a/crates/oc-server/src/handlers/experimental.rs b/crates/oc-server/src/handlers/experimental.rs
 new file mode 100644
-index 0000000..f6fc9d9
+index 0000000..c744a6e
 --- /dev/null
 +++ b/crates/oc-server/src/handlers/experimental.rs
 @@ -0,0 +1,572 @@
@@ -51,17 +51,17 @@ index 0000000..f6fc9d9
 +fn write(key: &str, value: &Value) -> Result<(), ApiError> {
 +    let path = key_file(key);
 +    if let Some(parent) = path.parent() {
-+        std::fs::create_dir_all(parent).map_err(|e| ApiError::unknown(e.to_string()))?;
++        std::fs::create_dir_all(parent).map_err(|e| ApiError::unknown())?;
 +    }
 +    std::fs::write(path, serde_json::to_vec_pretty(value).expect("serialize"))
-+        .map_err(|e| ApiError::unknown(e.to_string()))
++        .map_err(|e| ApiError::unknown())
 +}
 +
 +fn remove(key: &str) -> Result<(), ApiError> {
 +    match std::fs::remove_file(key_file(key)) {
 +        Ok(()) => Ok(()),
 +        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-+        Err(e) => Err(ApiError::unknown(e.to_string())),
++        Err(e) => Err(ApiError::unknown()),
 +    }
 +}
 +
@@ -103,7 +103,7 @@ index 0000000..f6fc9d9
 +    )
 +}
 +
-+fn artifact_providers() -> Result<Response, ApiError> {
++async fn artifact_providers() -> Result<Response, ApiError> {
 +    Ok(json_data(json!([
 +        { "id": "local", "name": "Local filesystem", "enabled": true }
 +    ])))
