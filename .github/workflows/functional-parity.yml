@@ -41,7 +41,7 @@ jobs:
           scripts/fetch-eternal130.sh vendor/eternal130
           # Linux parity build: skip Android-only termios/OpenTUI patches.
           for p in patches/donor-core-gaps.patch patches/donor-experimental.patch; do
-            git -C vendor/eternal130 apply "$p"
+            git -C vendor/eternal130 apply "$PWD/$p"
           done
 
       - name: Build Rust server for Linux
