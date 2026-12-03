@@ -177,10 +177,55 @@ index c3f4b2a..a4ab6ea 100644
  serde = { workspace = true }
  serde_json = { workspace = true }
 diff --git a/crates/oc-plugin-host/src/lib.rs b/crates/oc-plugin-host/src/lib.rs
-index 689e98d..5f8cbc5 100644
+index 689e98d..23ec736 100644
 --- a/crates/oc-plugin-host/src/lib.rs
 +++ b/crates/oc-plugin-host/src/lib.rs
-@@ -1433,3 +1433,13 @@ mod tests {
+@@ -344,6 +344,8 @@ pub struct PluginHost {
+     facade: Option<Arc<Facade>>,
+     /// The resolved guest runtime (diagnostics; `None` = disabled).
+     runtime: Option<bun::GuestRuntime>,
++    /// Bun-free in-process JS runtime (QuickJS) compiled into the ELF.
++    embedded: oc_js_plugin::JsPluginHost,
+ }
+ 
+ struct Facade {
+@@ -362,15 +364,33 @@ impl PluginHost {
+     #[must_use]
+     pub fn detect() -> Self {
+         if let Some(runtime) = bun::resolve_runtime() {
+-            Self { facade: None, runtime: Some(runtime) }
++            Self {
++                facade: None,
++                runtime: Some(runtime),
++                embedded: oc_js_plugin::JsPluginHost::new(),
++            }
+         } else {
+             stderrln!(
+                 "opencode plugin-host: neither bun nor node found (bun: OC_PLUGIN_BUN, ~/.cache/opencode-rust/bin, /usr/local/bin/bun, PATH, ~/.bun/bin/bun; node: OC_PLUGIN_NODE, PATH); plugin subsystem disabled"
+             );
+-            Self { facade: None, runtime: None }
++            Self { facade: None, runtime: None, embedded: oc_js_plugin::JsPluginHost::new() }
+         }
+     }
+ 
++    /// Load a plugin source into the Bun-free embedded JS runtime.
++    pub fn load_embedded(&self, name: &str, source: &str) -> Result<(), String> {
++        self.embedded.load(name, source)
++    }
++
++    /// Dispatch a hook without any external process.
++    pub fn invoke_embedded(
++        &self,
++        hook: &str,
++        args: &serde_json::Value,
++    ) -> Result<serde_json::Value, String> {
++        self.embedded.dispatch(hook, args)
++    }
++
+     /// Whether the subsystem is (or can be) live.
+     #[must_use]
+     pub fn enabled(&self) -> bool {
+@@ -1433,3 +1453,13 @@ mod tests {
          assert!(a.file_name().expect("name").to_string_lossy().contains("oc-plugin-host"));
      }
  }
