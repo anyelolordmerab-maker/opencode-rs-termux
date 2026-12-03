@@ -67,6 +67,7 @@ fi
 echo "== freeze lock"
 "$ROOT/scripts/freeze-version.sh" "$VERSION" --no-clone \
   --upstream-dir "$UPSTREAM" --base "$BASE" || true
+python3 "$ROOT/scripts/verify-freeze.py" "$VERSION"
 
 if [ -f "$CLI_RS" ]; then
   echo "== upstream Rust client detected: packages/cli-rs (CLI + TUI)"

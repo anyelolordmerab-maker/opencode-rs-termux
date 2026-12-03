@@ -183,6 +183,7 @@ python3 scripts/termux-test-tui.py
 ## 8. Añadir una versión futura: checklist
 
 - [ ] Tag y commit upstream fijados en `versions/<version>.lock.json`.
+- [ ] `scripts/verify-freeze.py <version>` verde.
 - [ ] `contracts/<version>.json` generado desde OpenAPI y commiteado.
 - [ ] `contract-diff.md` revisado; cada added tiene unidad dueña.
 - [ ] `upstream/<version>/rust/PORT_MAP.md` commiteado.
@@ -210,9 +211,11 @@ dependencias de `packages/tui` y `packages/cli` para la próxima corrida.
 
 ## 9. Automatización
 
-- `scripts/translate-version.sh <version>`: clona, extrae contrato, diff,
-  analyze y map; escribe `reports/translation/<version>/PLAN.md` con los comandos
-  exactos.
+- `scripts/freeze-version.sh <version>`: clona el tag, extrae el OpenAPI y
+  escribe `contracts/<version>.json` + `versions/<version>.lock.json`.
+- `scripts/verify-freeze.py <version>`: verifica SHA-256 y conteos del lock.
+- `scripts/translate-version.sh <version>`: freeze, diff, analyze y map; escribe
+  `reports/translation/<version>/PLAN.md` con los comandos exactos.
 - `.github/workflows/rust-translate.yml`: ejecuta el plan, el bucle de unidades,
   los gates y sube el artefacto de traducción.
 - `scripts/build-termux-elf.sh`: build Android reproducible.
