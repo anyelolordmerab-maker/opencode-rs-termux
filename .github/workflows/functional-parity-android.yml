@@ -110,6 +110,8 @@ jobs:
       - name: Start Android ELF under qemu and oracle natively
         run: |
           set -euo pipefail
+          BIN="$GITHUB_WORKSPACE/dist/opencode-rust-android"
+          test -x "$BIN"
           cd "$ROOT/tmp/oc-project"
           HOME=/tmp/oc-rust-home \
           XDG_CONFIG_HOME=/tmp/oc-rust-xdg/config \
@@ -117,7 +119,7 @@ jobs:
           XDG_CACHE_HOME=/tmp/oc-rust-xdg/cache \
           XDG_STATE_HOME=/tmp/oc-rust-xdg/state \
           qemu-aarch64-static -L "$ROOT" \
-            "$PWD/dist/opencode-rust-android" serve --port 4098 > /tmp/rust-android-server.log 2>&1 &
+            "$BIN" serve --port 4098 > /tmp/rust-android-server.log 2>&1 &
           echo $! > /tmp/rust.pid
           HOME=/tmp/oc-oracle-home \
           XDG_CONFIG_HOME=/tmp/oc-oracle-xdg/config \
