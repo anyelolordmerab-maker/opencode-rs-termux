@@ -4,6 +4,8 @@
 use super::{CapturePipe, Ready, Signal};
 #[cfg(target_os = "linux")]
 use libc::__errno_location as errno_location;
+#[cfg(target_os = "android")]
+use libc::__errno as errno_location;
 #[cfg(target_os = "macos")]
 use libc::__error as errno_location;
 use std::io;
@@ -297,15 +299,15 @@ pub(crate) fn wait_writable(timeout: Duration) -> bool {
 /// A pipe whose ends are both nonblocking and close-on-exec.
 fn pipe() -> io::Result<(OwnedFd, OwnedFd)> {
     let mut fds = [0; 2];
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "android"))]
     check(unsafe { libc::pipe2(fds.as_mut_ptr(), libc::O_NONBLOCK | libc::O_CLOEXEC) })?;
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "android")))]
     check(unsafe { libc::pipe(fds.as_mut_ptr()) })?;
     // SAFETY: the call returned two new descriptors that nothing else owns.
     let (read, write) = unsafe { (OwnedFd::from_raw_fd(fds[0]), OwnedFd::from_raw_fd(fds[1])) };
     // Without pipe2, a program another thread starts meanwhile can inherit the ends, as with the standard library's
     // own pipes on macOS.
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", target_os = "android")))]
     for fd in [&read, &write] {
         check(unsafe { libc::fcntl(fd.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) })?;
         set_nonblocking(fd.as_raw_fd(), true)?;
@@ -416,7 +418,7 @@ pub fn stop_process() -> io::Result<()> {
     unsafe { libc::sigemptyset(&mut tstp) };
     unsafe { libc::sigaddset(&mut tstp, libc::SIGTSTP) };
     unsafe { libc::pthread_sigmask(libc::SIG_BLOCK, &tstp, std::ptr::null_mut()) };
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "android"))]
     let _ = unsafe { libc::raise(libc::SIGTSTP) };
     let sent = check(unsafe { libc::kill(0, libc::SIGTSTP) });
     unsafe { libc::pthread_sigmask(libc::SIG_UNBLOCK, &tstp, std::ptr::null_mut()) };

@@ -79,11 +79,22 @@ pub(super) fn spawn(
             libc::sigemptyset(&mut signals);
             libc::sigprocmask(libc::SIG_SETMASK, &signals, std::ptr::null_mut());
             // Descriptors other threads opened without close-on-exec stay out of the program. Older Linux
-            // kernels lack close_range; nothing else depends on it.
-            #[cfg(target_os = "linux")]
-            libc::syscall(libc::SYS_close_range, 3u32, u32::MAX, libc::CLOSE_RANGE_CLOEXEC);
+            // kernels lack close_range; nothing else depends on it. Android's bionic libc does not expose
+            // getdtablesize(), so use sysconf(_SC_OPEN_MAX) as the fallback there too.
+            #[cfg(any(target_os = "linux", target_os = "android"))]
+            {
+                const CLOSE_RANGE_CLOEXEC: u32 = 4;
+                let closed = libc::syscall(libc::SYS_close_range, 3u32, u32::MAX, CLOSE_RANGE_CLOEXEC);
+                if closed != 0 {
+                    let max = libc::sysconf(libc::_SC_OPEN_MAX);
+                    let max = if max > 0 { max as libc::c_int } else { 1024 };
+                    for fd in 3..max {
+                        libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC);
+                    }
+                }
+            }
             // macOS has no close_range: mark each descriptor the process may have.
-            #[cfg(not(target_os = "linux"))]
+            #[cfg(not(any(target_os = "linux", target_os = "android")))]
             for fd in 3..libc::getdtablesize() {
                 libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC);
             }
@@ -266,7 +277,7 @@ fn open_pty(cols: u16, rows: u16) -> io::Result<(OwnedFd, OwnedFd)> {
 /// The device path of the terminal a pseudo-terminal master controls, as a C string.
 fn slave_path(master: RawFd) -> io::Result<[libc::c_char; 128]> {
     let mut name = [0 as libc::c_char; 128];
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "android"))]
     match unsafe { libc::ptsname_r(master, name.as_mut_ptr(), name.len()) } {
         0 => {}
         error => return Err(io::Error::from_raw_os_error(error)),
