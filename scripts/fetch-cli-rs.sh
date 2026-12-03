@@ -7,6 +7,8 @@
 set -euo pipefail
 
 VERSION="${1:?usage: $0 <version> [out-dir]}"
+# Accept both `2.4.3` and `v2.4.3`; the tag is always `v<version>`.
+VERSION="${VERSION#v}"
 OUT="${2:-$PWD/vendor/cli-rs-$VERSION}"
 REPO="${OPENCODE_REPO:-anomalyco/opencode}"
 REF="${OPENCODE_REF:-v$VERSION}"
