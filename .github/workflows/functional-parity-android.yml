@@ -36,8 +36,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq qemu-user-static zstd file
           rustup toolchain install 1.99.1 --profile minimal
-          rustup target add aarch64-linux-android
           rustup default 1.99.1
+          rustup target add --toolchain 1.99.1 aarch64-linux-android
           qemu-aarch64-static --version
 
       - name: Locate NDK
@@ -91,10 +91,13 @@ jobs:
         run: |
           mkdir -p /tmp/oc-rust-home /tmp/oc-oracle-home /tmp/oc-rust-xdg /tmp/oc-oracle-xdg
           mkdir -p reports/translation/${{ inputs.version }}
+          mkdir -p /tmp/oc-project
+          git -C /tmp/oc-project init -q 2>/dev/null || true
 
       - name: Start Android ELF under qemu and oracle natively
         run: |
           set -euo pipefail
+          cd /tmp/oc-project
           HOME=/tmp/oc-rust-home \
           XDG_CONFIG_HOME=/tmp/oc-rust-xdg/config \
           XDG_DATA_HOME=/tmp/oc-rust-xdg/data \

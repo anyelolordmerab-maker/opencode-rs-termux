@@ -426,7 +426,7 @@ index 9dd1c91..dcd07d6 100644
      State(state): State<SharedState>,
      uri: Uri,
 diff --git a/crates/oc-server/src/handlers/misc.rs b/crates/oc-server/src/handlers/misc.rs
-index 04f9d06..ffa0863 100644
+index 04f9d06..4d59fb0 100644
 --- a/crates/oc-server/src/handlers/misc.rs
 +++ b/crates/oc-server/src/handlers/misc.rs
 @@ -3,9 +3,10 @@
@@ -441,15 +441,18 @@ index 04f9d06..ffa0863 100644
  use serde_json::{json, Value};
  
  use super::common::{json_location_data, no_content, resolve_location, ApiError, SharedState};
-@@ -20,6 +21,7 @@ pub fn routes() -> axum::Router<SharedState> {
+@@ -20,9 +21,9 @@ pub fn routes() -> axum::Router<SharedState> {
          .route("/api/experimental/migration/v1", axum::routing::get(migration_status))
          // plugin
          .route("/api/plugin", axum::routing::get(plugin_list))
 +        .route("/api/plugin/gui", axum::routing::get(plugin_gui))
          .route("/api/plugin/check", axum::routing::post(plugin_check))
          .route("/api/plugin/update", axum::routing::post(plugin_update))
-         .route("/api/plugin/install", axum::routing::post(plugin_install))
-@@ -134,6 +136,30 @@ async fn migration_status(State(state): State<SharedState>) -> Result<Response,
+-        .route("/api/plugin/install", axum::routing::post(plugin_install))
+         // rpc
+         .route("/api/rpc/:rpcID/:method", axum::routing::post(rpc_call))
+         // websearch
+@@ -134,6 +135,30 @@ async fn migration_status(State(state): State<SharedState>) -> Result<Response,
  // Plugins
  // ---------------------------------------------------------------------------
  
@@ -601,6 +604,18 @@ index 333480c..da90e48 100644
  async fn saved_remove(
      State(state): State<SharedState>,
      Path(id): Path<String>,
+diff --git a/crates/oc-server/src/info.rs b/crates/oc-server/src/info.rs
+index 3b41c3a..67a5544 100644
+--- a/crates/oc-server/src/info.rs
++++ b/crates/oc-server/src/info.rs
+@@ -36,6 +36,7 @@ pub fn info_response(state: &AppState) -> Response {
+     // workerd serves false).
+     let mut body = json!({
+         "version": state.version,
++        "hostname": std::env::var("HOSTNAME").unwrap_or_else(|_| "localhost".to_owned()),
+         "pid": std::process::id(),
+         "urls": urls,
+         "paths": { "tmp": state.tmp_dir.display().to_string() },
 diff --git a/crates/oc-server/src/plugins.rs b/crates/oc-server/src/plugins.rs
 index fc1f059..45d80ac 100644
 --- a/crates/oc-server/src/plugins.rs

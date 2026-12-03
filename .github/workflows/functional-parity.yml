@@ -68,10 +68,13 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/oc-rust-home /tmp/oc-oracle-home /tmp/oc-rust-xdg /tmp/oc-oracle-xdg
           mkdir -p reports/translation/${{ inputs.version }}
+          mkdir -p /tmp/oc-project
+          git -C /tmp/oc-project init -q 2>/dev/null || true
 
       - name: Start both servers
         run: |
           set -euo pipefail
+          cd /tmp/oc-project
           export HOME=/tmp/oc-rust-home XDG_CONFIG_HOME=/tmp/oc-rust-xdg/config \
             XDG_DATA_HOME=/tmp/oc-rust-xdg/data XDG_CACHE_HOME=/tmp/oc-rust-xdg/cache \
             XDG_STATE_HOME=/tmp/oc-rust-xdg/state

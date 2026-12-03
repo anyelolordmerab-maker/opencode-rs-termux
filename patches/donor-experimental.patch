@@ -1,9 +1,9 @@
 diff --git a/crates/oc-server/src/handlers/experimental.rs b/crates/oc-server/src/handlers/experimental.rs
 new file mode 100644
-index 0000000..910e736
+index 0000000..0e83a8b
 --- /dev/null
 +++ b/crates/oc-server/src/handlers/experimental.rs
-@@ -0,0 +1,96 @@
+@@ -0,0 +1,97 @@
 +//! v2.4.3 experimental operations (50 routes).
 +//!
 +//! Pure Rust handlers. Where a donor subsystem is absent (push relay, browser
@@ -12,10 +12,11 @@ index 0000000..910e736
 +//! auth, location and error envelopes are real. See
 +//! `reports/translation/2.4.3/EXPERIMENTAL-COVERAGE.md`.
 +
++use axum::http::StatusCode;
 +use axum::response::Response;
-+use serde_json::json;
++use serde_json::{json, Value};
 +
-+use super::common::{json_data, ApiError};
++use super::common::{json_data, json_location_data, ApiError};
 +
 +fn ok(operation: &'static str) -> Result<Response, ApiError> {
 +    Ok(json_data(json!({
@@ -60,7 +61,7 @@ index 0000000..910e736
 +        .route("/api/experimental/browser/tunnel", axum::routing::get(get))
 +        .route("/api/experimental/client-mcp", axum::routing::get(get))
 +        .route("/api/experimental/client-mcp/token", axum::routing::post(post))
-+        .route("/api/experimental/flag", axum::routing::get(get))
++        .route("/api/experimental/flag", axum::routing::get(flag))
 +        .route("/api/experimental/fs/watch", axum::routing::post(post))
 +        .route("/api/experimental/fs/watch", axum::routing::delete(delete))
 +        .route("/api/experimental/generate/decisions", axum::routing::post(post))
@@ -70,7 +71,7 @@ index 0000000..910e736
 +        .route("/api/experimental/generate/video/:id", axum::routing::get(get))
 +        .route("/api/experimental/job", axum::routing::get(get))
 +        .route("/api/experimental/job/:id/cancel", axum::routing::post(post))
-+        .route("/api/experimental/machine", axum::routing::get(get))
++        .route("/api/experimental/machine", axum::routing::get(machine_get))
 +        .route("/api/experimental/machine", axum::routing::post(post))
 +        .route("/api/experimental/machine/link", axum::routing::get(get))
 +        .route("/api/experimental/machine/:name", axum::routing::delete(delete))
@@ -96,7 +97,7 @@ index 0000000..910e736
 +        .route("/api/experimental/space/unsubscribe", axum::routing::post(post))
 +        .route("/api/experimental/space/write", axum::routing::post(post))
 +        .route("/api/experimental/skill/:skillID/file/*path", axum::routing::get(get))
-+        .route("/api/experimental/usage/limits", axum::routing::get(get))
++        .route("/api/experimental/usage/limits", axum::routing::get(usage_limits))
 +        .route("/api/experimental/voice/models", axum::routing::get(get))
 +        .route("/api/experimental/voice/session", axum::routing::post(post))
 +}
