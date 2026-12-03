@@ -35,6 +35,13 @@ echo "== /api/session"
 curl -fsS -u "opencode:$PASS" "http://127.0.0.1:$PORT/api/session" | head -c 2000
 echo
 
+echo "== v2.4.3 core-gap endpoints"
+code() { curl -s -o /dev/null -w '%{http_code}' -u "opencode:$PASS" "$@"; }
+echo "plugin/gui missing -> $(code "http://127.0.0.1:$PORT/api/plugin/gui?id=missing")"
+echo "permission/saved patch missing -> $(code -X PATCH -H 'content-type: application/json' -d '{}' "http://127.0.0.1:$PORT/api/permission/saved/missing")"
+echo "debug/heap-dump -> $(code -X POST "http://127.0.0.1:$PORT/api/debug/heap-dump?directory=$DEST/logs")"
+echo "integration connect/external missing -> $(code -X POST -H 'content-type: application/json' -d '{"methodID":"missing"}' "http://127.0.0.1:$PORT/api/integration/missing/connect/external")"
+
 echo "== create/delete session"
 SID="$(curl -fsS -u "opencode:$PASS" -H 'content-type: application/json' \
   -d '{"title":"termux-smoke"}' "http://127.0.0.1:$PORT/api/session" \
