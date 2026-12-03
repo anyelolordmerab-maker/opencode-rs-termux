@@ -17,7 +17,7 @@ cobertura por capas, no sólo por número de endpoints.
 
 | Capa | ¿Eternal130 la cubre? | Evidencia en el repo | Brecha real |
 |---|---|---|---|
-| HTTP/OpenAPI/auth/errores | Sí, casi total | `crates/oc-server/src/routes.gen.rs`, `handlers/*`, `auth.rs`, `errors.rs` | 4 endpoints core y 48 experimentales |
+| HTTP/OpenAPI/auth/errores | Sí, casi total | `crates/oc-server/src/routes.gen.rs`, `handlers/*`, `auth.rs`, `errors.rs` | 4 endpoints core y 50 experimentales |
 | SSE y bus de eventos | Sí | `crates/oc-server/src/sse.rs`, `event_manifest.rs`, `oc-core/src/bus/*` | Falta diff de secuencias/orden v2.4.3 |
 | PTY / WebSocket | Sí, con daemon | `oc-pty`, `oc-core/src/persistent_pty/*`, `handlers/pty*` | Falta probarlo en Bionic y con `OC_PTY_DAEMON=0` |
 | Sesiones y dominio | Sí | `oc-core/src/engine/*`, `session`, `message`, `permission` | Delta semántico v2.0.24 → v2.4.3 sin medir |
