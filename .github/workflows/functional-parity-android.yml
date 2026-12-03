@@ -65,18 +65,8 @@ jobs:
         run: |
           set -euo pipefail
           ROOT=/tmp/termux-root
-          rm -rf "$ROOT" && mkdir -p "$ROOT"
-          IMAGE=""
-          for tag in aarch64 latest; do
-            if docker pull --platform linux/arm64 "termux/termux-docker:$tag"; then
-              IMAGE="termux/termux-docker:$tag"
-              break
-            fi
-          done
-          test -n "$IMAGE"
-          CID="$(docker create --platform linux/arm64 "$IMAGE")"
-          docker export "$CID" | tar -x -C "$ROOT"
-          docker rm "$CID" >/dev/null
+          rm -rf "$ROOT"
+          python3 scripts/fetch-termux-rootfs.py --tag aarch64 --dest "$ROOT"
           ls -l "$ROOT/system/bin/linker64"
           test -x "$ROOT/system/bin/linker64"
           for dir in oc-rust-home oc-oracle-home oc-rust-xdg oc-oracle-xdg oc-project; do
