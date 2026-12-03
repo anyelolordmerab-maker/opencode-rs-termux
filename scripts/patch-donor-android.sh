@@ -63,3 +63,16 @@ if [ -f "$SIZE_PATCH" ]; then
     exit 1
   fi
 fi
+
+JS_PATCH="$ROOT/patches/donor-js-plugin.patch"
+if [ -f "$JS_PATCH" ]; then
+  echo "applying embedded JS plugin ABI patch"
+  if git -C "$DONOR" apply --check "$JS_PATCH" 2>/dev/null; then
+    git -C "$DONOR" apply "$JS_PATCH"
+  elif git -C "$DONOR" apply --reverse --check "$JS_PATCH" 2>/dev/null; then
+    echo "js plugin patch already applied"
+  else
+    echo "js plugin patch does not apply to $DONOR" >&2
+    exit 1
+  fi
+fi
