@@ -13,8 +13,8 @@
     "experimental_coverage_pct": 36.7,
     "total_coverage_pct": 72.3,
     "eternal_git": "cf5d0754c359660e43cc2036bed41fc8ced8066b",
-    "vakandi_git": "unknown",
-    "chris_git": "unknown"
+    "vakandi_git": "f42f20151f8eccefe4d2ea92f55955b7ee9e3ff1",
+    "chris_git": "618c4b920c52af19231ce93ec5259afc2f40185a"
   },
   "stats": {
     "eternal": {
@@ -38,14 +38,55 @@
       ]
     },
     "vakandi": {
-      "rust_files": 0,
-      "rust_bytes": 0,
-      "crates": []
+      "rust_files": 246,
+      "rust_bytes": 3385678,
+      "crates": [
+        "opencode-agent",
+        "opencode-cli",
+        "opencode-command",
+        "opencode-config",
+        "opencode-core",
+        "opencode-grep",
+        "opencode-lsp",
+        "opencode-mcp",
+        "opencode-paths",
+        "opencode-permission",
+        "opencode-plugin",
+        "opencode-provider",
+        "opencode-server",
+        "opencode-session",
+        "opencode-storage",
+        "opencode-tool",
+        "opencode-tui",
+        "opencode-types",
+        "opencode-util",
+        "opencode-watcher"
+      ]
     },
     "chris": {
-      "rust_files": 0,
-      "rust_bytes": 0,
-      "crates": []
+      "rust_files": 208,
+      "rust_bytes": 2974801,
+      "crates": [
+        "opencode-agent",
+        "opencode-cli",
+        "opencode-command",
+        "opencode-config",
+        "opencode-core",
+        "opencode-grep",
+        "opencode-lsp",
+        "opencode-mcp",
+        "opencode-permission",
+        "opencode-plugin",
+        "opencode-provider",
+        "opencode-server",
+        "opencode-session",
+        "opencode-storage",
+        "opencode-tool",
+        "opencode-tui",
+        "opencode-types",
+        "opencode-util",
+        "opencode-watcher"
+      ]
     }
   },
   "missing_core": [
@@ -274,6 +315,6 @@
       "/api/plugin/install"
     ]
   ],
-  "vakandi_route_definitions": 0,
-  "chris_route_definitions": 0
+  "vakandi_route_definitions": 106,
+  "chris_route_definitions": 106
 }
