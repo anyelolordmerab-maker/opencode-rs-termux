@@ -38,6 +38,11 @@ jobs:
           rustc -Vv
           cargo -V
 
+      - name: Static preflight
+        run: |
+          scripts/fetch-eternal130.sh vendor/eternal130
+          python3 scripts/preflight-static.py
+
       - name: Locate NDK
         run: |
           set -euo pipefail

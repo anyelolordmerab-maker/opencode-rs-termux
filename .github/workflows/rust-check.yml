@@ -18,7 +18,18 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch donor
+        run: scripts/fetch-eternal130.sh vendor/eternal130
+      - name: Static preflight (workflows, scripts, overlays)
+        run: python3 scripts/preflight-static.py
+
   host:
+    needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -54,6 +65,7 @@ jobs:
           if-no-files-found: warn
 
   android:
+    needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -93,6 +105,7 @@ jobs:
           if-no-files-found: warn
 
   clippy:
+    needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
