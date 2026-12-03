@@ -678,3 +678,33 @@ index fc1f059..45d80ac 100644
      /// The engine seams for `EngineOptions`: the Code Mode runtime and
      /// the per-location plugin source (both absent unless `ready`).
      #[must_use]
+diff --git a/tools/parity/src/tui_diff.rs b/tools/parity/src/tui_diff.rs
+index e474e61..a360bb8 100644
+--- a/tools/parity/src/tui_diff.rs
++++ b/tools/parity/src/tui_diff.rs
+@@ -786,7 +786,11 @@ impl PtyChild {
+                     // argument `c_ulong` everywhere (a no-op on linux)
+                     // without touching async-signal-safety (integer
+                     // cast only: no allocation, no formatting).
+-                    if libc::ioctl(ctty_fd, libc::TIOCSCTTY as libc::c_ulong, 0) < 0 {
++                    #[cfg(target_os = "android")]
++                    let request = libc::TIOCSCTTY as libc::c_int;
++                    #[cfg(not(target_os = "android"))]
++                    let request = libc::TIOCSCTTY as libc::c_ulong;
++                    if libc::ioctl(ctty_fd, request, 0) < 0 {
+                         return Err(std::io::Error::last_os_error());
+                     }
+                     Ok(())
+@@ -943,7 +947,11 @@ fn set_winsize(master: &File, cols: u16, rows: u16) {
+         // `TIOCSWINSZ` is `c_ulong` on linux but `u32` on darwin — the
+         // cast is a no-op on linux and widens to the `c_ulong` ioctl
+         // request type on darwin (same numeric value on both).
+-        libc::ioctl(master.as_raw_fd(), libc::TIOCSWINSZ as libc::c_ulong, &winsize);
++        #[cfg(target_os = "android")]
++        let request = libc::TIOCSWINSZ as libc::c_int;
++        #[cfg(not(target_os = "android"))]
++        let request = libc::TIOCSWINSZ as libc::c_ulong;
++        libc::ioctl(master.as_raw_fd(), request, &winsize);
+     }
+ }
+ 
