@@ -141,6 +141,34 @@ def check_overlays() -> None:
             fail("oc-js-plugin no esta cableado en Cargo.toml")
 
 
+def check_android_landmines() -> None:
+    """Android has no JVM/JNI context in Termux: the rustls platform verifier
+    panics instead of returning Err. Require an explicit android path."""
+    owned = ROOT / "overlays/crates/oc-http/src/lib.rs"
+    cargo_files = list(ROOT.glob("vendor/eternal130/**/Cargo.toml")) 
+    if not cargo_files:
+        cargo_files = list((Path.home() / "community/eternal130").glob("**/Cargo.toml"))
+    uses_platform = any(
+        "rustls-platform-verifier" in file.read_text(errors="replace")
+        for file in cargo_files
+    )
+    if uses_platform:
+        if not owned.exists():
+            fail("oc-http usa rustls-platform-verifier pero no hay overlay con la ruta Android")
+        else:
+            text = owned.read_text()
+            if 'target_os = "android"' not in text or "webpki" not in text:
+                fail("overlay de oc-http sin ruta #[cfg(target_os = \"android\")] hacia webpki")
+
+    # A `Verifier::new` call outside an android cfg would panic on Termux.
+    for file in (ROOT / "overlays").rglob("*.rs"):
+        text = file.read_text(errors="replace")
+        if "rustls_platform_verifier::Verifier::new" in text and not re.search(
+            r'#\[cfg\(not\(target_os = "android"\)\)\]', text
+        ):
+            fail(f"{file}: Verifier::new sin cfg(not(android))")
+
+
 def check_contract() -> None:
     contract = json.loads((ROOT / "contracts/2.4.3.json").read_text())
     count = contract.get("count")
@@ -159,6 +187,7 @@ def main() -> int:
         check_workflow(workflow)
     check_scripts()
     check_overlays()
+    check_android_landmines()
     check_contract()
 
     if problems:
