@@ -11,8 +11,8 @@ Cobertura de las 79 operaciones experimentales. El código vive en
 | Operaciones totales en Rust | 145 / 195 | **195 / 195** |
 | Core | 116 / 116 | 116 / 116 |
 | Experimentales con ruta Rust | 29 / 79 | **79 / 79** |
-| Experimentales con storage durable real | 0 | **63 / 79** |
-| Experimentales con respuesta genérica | 50 | **16 / 79** |
+| Experimentales con storage durable real | 0 | **68 / 79** |
+| Experimentales con respuesta genérica o sin motor | 50 | **1 / 79** (solo browser/tunnel) |
 
 ## Qué significa “coverage” aquí
 

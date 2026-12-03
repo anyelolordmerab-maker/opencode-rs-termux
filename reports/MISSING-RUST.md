@@ -12,18 +12,20 @@ Las causas raíz de los fallos y los riesgos del código están en
 
 ---
 
-## 0. Estado verificado hoy
+## 0. Estado verificado hoy (2026-12-03, tras integrar los módulos de Sonnet)
 
 | Área | Estado |
 |---|---|
 | Rutas del contrato 2.4.3 | **195 / 195** (116 core + 79 experimentales) |
-| Rutas experimentales con conducta propia | 78 / 79 (solo `browser/tunnel` genérica) |
+| Rutas experimentales con contrato/estado real | 78 / 79 (solo `browser/tunnel` sin mux WS) |
 | Catálogo `models.dev` v2.4.3 | **Portado** (`source.rs` con `type`, `capabilities` anidadas, `cost.text`, overrides por contexto) |
 | Snapshot de modelos | Descargado del tag 2.4.3 y verificado por SHA-256 |
 | Plugin ABI | Motor **Boa** embebido (JS puro Rust), sin Bun ni `.so` |
 | Carga/descarga de plugins | `add_entry` / `remove_entry` usan el motor embebido primero |
 | Preflight de compilación | `cargo check --workspace --all-targets` para host y Android, todos los errores en un reporte |
-| Paridad funcional | Harness qemu con 23 casos curados + **85 rutas GET** del contrato |
+| Paridad funcional | ELF Android ejecutado en qemu con rootfs Termux; 23 casos curados: 15 PASS y 8 diferencias ya diagnosticadas |
+| Módulos de Sonnet | `model_shape`, `provider_settings`, `project_discovery`, `location` integrados en `overlays/` y compilando |
+| OpenAPI 2.4.3 | `contracts/openapi-2.4.3.json` (esquemas exactos; `/api/plugin/install` no existe → 404) |
 
 Código Rust actual: **664.558 líneas** en 14 crates (`oc-core` 175k,
 `oc-tui` 187k, `oc-ai` 71k, `oc-server` 36k, `oc-cli` 26k, `oc-client` 21k,
@@ -32,6 +34,16 @@ Código Rust actual: **664.558 líneas** en 14 crates (`oc-core` 175k,
 ---
 
 ## 1. Bloqueantes para “igual que el instalado”
+
+### 1.0 Diferencias de paridad pendientes (medidas)
+
+1. `/api/provider`: añadir `settings.baseURL` (usar `provider_settings` + catálogo).
+2. `/api/plugin`: forma exacta `{id, source, state, features}` (esquema en
+   `contracts/openapi-2.4.3.json`); capturar los valores reales.
+3. `/api/project`: conectar `project_discovery` al `ProjectStore` (el módulo ya
+   está en `overlays/crates/oc-core/src/project_discovery.rs`).
+4. `/api/info`: decidir si `version` debe reportar 2.4.3 y unificar `hostname`.
+5. Barrido de las 85 rutas GET + mutante: aún no se ejecutó completo.
 
 ### 1.1 Motores que faltan detrás de rutas ya validadas
 
