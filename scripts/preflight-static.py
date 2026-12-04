@@ -270,6 +270,12 @@ def check_routes_contract() -> None:
                 fail("methods.gen.rs: falta la codificación deepObject location[directory]")
             if '("location".to_owned(), v.clone())' in text:
                 fail("methods.gen.rs: location vuelve a serializarse como String")
+            for needle in ("query_values()", "query_value()"):
+                if needle not in text:
+                    fail(f"methods.gen.rs: falta la codificación 2.4.3 {needle}")
+            query_ext = ROOT / "overlays/crates/oc-client/src/query_ext.rs"
+            if not query_ext.is_file():
+                fail("falta overlays/crates/oc-client/src/query_ext.rs")
 
 
 def check_contract() -> None:

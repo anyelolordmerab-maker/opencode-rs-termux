@@ -824,7 +824,7 @@ pub mod event {
         ) -> Result<crate::sse::SseStream, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
             if let Some(v) = &query.types {
-                pairs.push(("types".to_owned(), v.clone()));
+                pairs.extend(v.query_values().into_iter().map(|value| ("types".to_owned(), value)));
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -4762,7 +4762,7 @@ pub mod model {
                 }
             }
             if let Some(v) = &query.types {
-                pairs.push(("types".to_owned(), v.clone()));
+                pairs.extend(v.query_values().into_iter().map(|value| ("types".to_owned(), value)));
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -6837,7 +6837,7 @@ pub mod session {
                 pairs.push(("order".to_owned(), v.as_str().to_owned()));
             }
             if let Some(v) = &query.parent_id {
-                pairs.push(("parentID".to_owned(), v.clone()));
+                pairs.push(("parentID".to_owned(), v.query_value()));
             }
             if let Some(v) = &query.project {
                 pairs.push(("project".to_owned(), v.clone()));

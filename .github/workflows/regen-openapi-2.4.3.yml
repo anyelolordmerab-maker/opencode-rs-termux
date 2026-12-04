@@ -49,6 +49,7 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/eternal130"
           cargo run -p openapi-gen
+          python3 "$GITHUB_WORKSPACE/scripts/fix-generated-client.py" "$RUNNER_TEMP/eternal130"
           rustfmt --edition 2021 \
             crates/oc-server/src/routes.gen.rs \
             crates/oc-server/src/validation.gen.rs \
