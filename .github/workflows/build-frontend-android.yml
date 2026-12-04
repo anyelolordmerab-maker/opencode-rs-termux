@@ -94,10 +94,10 @@ jobs:
           chmod +x scripts/fetch-eternal130.sh scripts/verify-patches.sh scripts/patch-donor-android.sh
           DONOR="$RUNNER_TEMP/eternal130"
           scripts/fetch-eternal130.sh "$DONOR"
-          rm -rf "$DONOR/.git"
           DONOR_DIR="$DONOR" scripts/verify-patches.sh
           scripts/patch-donor-android.sh "$DONOR"
           python3 scripts/integrate-donor-server.py "$RUNNER_TEMP/cli-rs/packages/cli-rs" "$DONOR"
+          rm -rf "$DONOR/.git"
           grep -q 'oc-server' "$RUNNER_TEMP/cli-rs/packages/cli-rs/crates/cli/Cargo.toml"
           grep -q 'mod internal_server;' "$RUNNER_TEMP/cli-rs/packages/cli-rs/crates/cli/src/main.rs"
 
