@@ -37,10 +37,8 @@ pub fn run() -> ExitCode {
     }
     let service = args.iter().any(|arg| arg == "--service");
     let stdio = args.iter().any(|arg| arg == "--stdio");
-    let port = value(&args, "--port")
-        .and_then(|value| value.parse::<u16>().ok())
-        .unwrap_or(0);
-    let hostname = value(&args, "--hostname").unwrap_or_else(|| "127.0.0.1".to_owned());
+    let port = value(&args, "--port").and_then(|value| value.parse::<u16>().ok());
+    let hostname = value(&args, "--hostname");
 
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
@@ -68,17 +66,45 @@ fn value(args: &[String], flag: &str) -> Option<String> {
     None
 }
 
-async fn serve(port: u16, hostname: &str, service: bool, stdio: bool) -> u8 {
+async fn serve(
+    port: Option<u16>,
+    hostname: Option<String>,
+    service: bool,
+    stdio: bool,
+) -> u8 {
+    // Service mode honours `opencode service set port|hostname|password`, exactly
+    // like the TypeScript server; stdio takes everything from the spawn.
+    let config = if service {
+        opencode_local::paths::Paths::from_env()
+            .ok()
+            .map(|paths| {
+                let channels = opencode_local::channel::Channels::from_env();
+                opencode_local::service_config::ServiceConfig::new(&paths, &channels.channel)
+                    .read()
+                    .unwrap_or_default()
+            })
+            .unwrap_or_default()
+    } else {
+        opencode_local::service_config::Info::default()
+    };
     let password = std::env::var("OPENCODE_PASSWORD")
         .ok()
-        .filter(|value| !value.is_empty());
+        .filter(|value| !value.is_empty())
+        .or_else(|| config.password.clone());
+    let bind_host = hostname
+        .or_else(|| config.hostname.clone())
+        .unwrap_or_else(|| "127.0.0.1".to_owned());
     let mut options = oc_server::boot::BootOptions::new();
     options.version = VERSION.to_owned();
     options.password = password.clone();
-    options.serve.port = Some(port);
-    options.serve.hostname = hostname
+    options.serve.port = port.or(config.port);
+    options.serve.hostname = bind_host
         .parse()
         .unwrap_or_else(|_| std::net::IpAddr::from([127, 0, 0, 1]));
+    options.cors_origins = config.cors.clone().unwrap_or_default();
+    if service {
+        let _ = std::env::set_current_dir(&options.home);
+    }
 
     let handle = match oc_server::boot::boot_and_serve(&options).await {
         Ok(handle) => handle,
@@ -116,12 +142,14 @@ fn register(url: &str, password: Option<&str>) -> std::io::Result<()> {
     let channels = opencode_local::channel::Channels::from_env();
     let files = opencode_local::registration::Files::new(&paths, &channels.channel);
     std::fs::create_dir_all(&paths.state)?;
-    let body = serde_json::json!({
-        "version": VERSION,
-        "url": url,
-        "pid": std::process::id(),
-        "password": password,
-    });
+    // `password: null` fails the client's decoder, so the key is omitted.
+    let mut body = serde_json::Map::new();
+    body.insert("version".into(), serde_json::Value::String(VERSION.to_owned()));
+    body.insert("url".into(), serde_json::Value::String(url.to_owned()));
+    body.insert("pid".into(), serde_json::Value::from(std::process::id()));
+    if let Some(password) = password {
+        body.insert("password".into(), serde_json::Value::String(password.to_owned()));
+    }
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
     #[cfg(unix)]
