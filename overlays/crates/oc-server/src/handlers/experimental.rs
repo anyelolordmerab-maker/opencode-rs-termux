@@ -731,9 +731,51 @@ async fn generate_decisions(axum::Json(body): axum::Json<Value>) -> Result<Respo
     ))
 }
 
-/// `GET /api/experimental/voice/models` — no providers configured yet.
-async fn voice_models() -> Result<Response, ApiError> {
-    Ok(json_data(json!({ "models": [], "default": Value::Null })))
+/// `GET /api/experimental/voice/models` — catalog models with audio output.
+async fn voice_models(
+    State(state): State<SharedState>,
+    uri: axum::http::Uri,
+    headers: axum::http::HeaderMap,
+) -> Result<Response, ApiError> {
+    let location = super::common::resolve_location(
+        &state,
+        uri.query().unwrap_or_default(),
+        &headers,
+    )?;
+    let entries = super::model::location_model_entries(&state.engine, &location).await;
+    let models: Vec<Value> = entries
+        .iter()
+        .filter(|model| {
+            model
+                .get("modalities")
+                .and_then(|value| value.get("output"))
+                .and_then(Value::as_array)
+                .is_some_and(|output| output.iter().any(|kind| kind == "audio"))
+        })
+        .map(|model| {
+            let provider = model
+                .get("providerID")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            json!({
+                "model": model.get("modelID").and_then(Value::as_str).unwrap_or_default(),
+                "name": model.get("name").and_then(Value::as_str).unwrap_or_default(),
+                "engine": if model.get("type").and_then(Value::as_str) == Some("realtime") {
+                    "realtime"
+                } else {
+                    "tts"
+                },
+                "provider": provider,
+                "transports": ["websocket"],
+                "available": false,
+            })
+        })
+        .collect();
+    let default = models
+        .first()
+        .and_then(|model| model.get("model").cloned())
+        .unwrap_or(Value::Null);
+    Ok(json_data(json!({ "models": models, "default": default })))
 }
 
 /// `POST /api/experimental/voice/session` — requires `model` and `transport`.
