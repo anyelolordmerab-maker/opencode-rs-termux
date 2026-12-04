@@ -195,7 +195,6 @@ def patch_cargo(cli: Path, donor: Path) -> None:
     # redirect cli-rs's own agent-client-protocol dependency.
     additions = {
         "tree-sitter-toml": "third_party/tree-sitter-toml",
-        "termios": "termios-android",
     }
     insert = ""
     for name, path in additions.items():

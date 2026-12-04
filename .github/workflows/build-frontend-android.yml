@@ -2,7 +2,8 @@ name: build-frontend-android
 
 # Compila el CLI/TUI oficial de 2.4.3 (`packages/cli-rs`, binario
 # `opencode-native`) para aarch64-linux-android usando la libopentui estática
-# construida por `build-opentui-android`.
+# construida por `build-opentui-android`. El servidor Rust del donante se
+# compila dentro del mismo ELF (ver scripts/integrate-donor-server.py).
 on:
   workflow_dispatch:
     inputs:
@@ -37,15 +38,19 @@ jobs:
           run-id: ${{ inputs.opentui_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Fetch official cli-rs
+      # Build outside the repository: cargo's exclude walker (gix) trips over
+      # nested git repos under an ignored `vendor/` directory.
+      - name: Fetch official cli-rs outside the repo
         run: |
+          set -euo pipefail
           chmod +x scripts/fetch-cli-rs.sh
-          scripts/fetch-cli-rs.sh "${{ inputs.cli_ref }}" vendor/cli-rs
+          scripts/fetch-cli-rs.sh "${{ inputs.cli_ref }}" "$RUNNER_TEMP/cli-rs"
+          rm -rf "$RUNNER_TEMP/cli-rs/.git"
 
       - name: Install the cli-rs pinned toolchain + Android std
         run: |
           set -euo pipefail
-          MANIFEST=vendor/cli-rs/packages/cli-rs/rust-toolchain.toml
+          MANIFEST="$RUNNER_TEMP/cli-rs/packages/cli-rs/rust-toolchain.toml"
           TC="$(sed -n 's/^channel = "\(.*\)"/\1/p' "$MANIFEST")"
           test -n "$TC"
           echo "cli-rs toolchain: $TC"
@@ -63,15 +68,18 @@ jobs:
             "https://raw.githubusercontent.com/anomalyco/opentui/v0.9.9/packages/native/include/opentui.h"
           cp opentui-lib/libopentui.android-arm64.a opentui-lib/libopentui.a
           ls -lh opentui-lib
-          cd vendor/cli-rs/packages/cli-rs
+          cd "$RUNNER_TEMP/cli-rs/packages/cli-rs"
           python3 - <<'PY'
+          import os
           from pathlib import Path
+          root = os.environ["GITHUB_WORKSPACE"]
           manifest = Path("Cargo.toml")
           text = manifest.read_text()
           if "opentui-sys = { path" not in text:
               text = text.replace(
                   "[patch.crates-io]\n",
-                  '[patch.crates-io]\nopentui-sys = { path = "../../../opentui-sys" }\nopentui = { path = "../../../opentui-crate" }\n',
+                  f'[patch.crates-io]\nopentui-sys = {{ path = "{root}/vendor/opentui-sys" }}\n'
+                  f'opentui = {{ path = "{root}/vendor/opentui-crate" }}\n',
                   1,
               )
               manifest.write_text(text)
@@ -83,24 +91,27 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x scripts/fetch-eternal130.sh scripts/verify-patches.sh scripts/patch-donor-android.sh
-          scripts/fetch-eternal130.sh vendor/eternal130
-          DONOR_DIR=vendor/eternal130 scripts/verify-patches.sh
-          scripts/patch-donor-android.sh vendor/eternal130
-          python3 scripts/integrate-donor-server.py vendor/cli-rs/packages/cli-rs vendor/eternal130
-          grep -q 'oc-server' vendor/cli-rs/packages/cli-rs/crates/cli/Cargo.toml
-          grep -q 'mod internal_server;' vendor/cli-rs/packages/cli-rs/crates/cli/src/main.rs
+          DONOR="$RUNNER_TEMP/eternal130"
+          scripts/fetch-eternal130.sh "$DONOR"
+          rm -rf "$DONOR/.git"
+          DONOR_DIR="$DONOR" scripts/verify-patches.sh
+          scripts/patch-donor-android.sh "$DONOR"
+          python3 scripts/integrate-donor-server.py "$RUNNER_TEMP/cli-rs/packages/cli-rs" "$DONOR"
+          grep -q 'oc-server' "$RUNNER_TEMP/cli-rs/packages/cli-rs/crates/cli/Cargo.toml"
+          grep -q 'mod internal_server;' "$RUNNER_TEMP/cli-rs/packages/cli-rs/crates/cli/src/main.rs"
 
       - name: Verify cli-rs layout (fail fast)
         run: |
           set -euo pipefail
-          ROOT=vendor/cli-rs/packages/cli-rs
+          ROOT="$RUNNER_TEMP/cli-rs/packages/cli-rs"
           test -f "$ROOT/Cargo.toml" || {
             echo "cli-rs workspace not found at $ROOT" >&2
-            find vendor/cli-rs -maxdepth 3 -name Cargo.toml | head -10 >&2
+            find "$RUNNER_TEMP/cli-rs" -maxdepth 3 -name Cargo.toml | head -10 >&2
             exit 1
           }
           grep -q 'name = "opencode-cli"' "$ROOT/crates/cli/Cargo.toml"
           grep -q 'opentui' "$ROOT/Cargo.toml"
+          grep -q 'oc-server' "$ROOT/crates/cli/Cargo.toml"
           echo "cli-rs layout ok"
 
       - name: Locate NDK
@@ -119,15 +130,15 @@ jobs:
             echo "AR=$BIN/llvm-ar"
             echo "RANLIB=$BIN/llvm-ranlib"
             echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$BIN/aarch64-linux-android24-clang"
-            echo "OPENTUI_LIB_DIR=$PWD/opentui-lib"
+            echo "OPENTUI_LIB_DIR=$GITHUB_WORKSPACE/opentui-lib"
           } >> "$GITHUB_ENV"
           ls -lh opentui-lib
 
       - name: Shim libpthread for crates that still ask for it
         run: |
           set -euo pipefail
-          mkdir -p android-libs
-          printf 'INPUT(-lc)\n' > android-libs/libpthread.so
+          mkdir -p "$GITHUB_WORKSPACE/android-libs"
+          printf 'INPUT(-lc)\n' > "$GITHUB_WORKSPACE/android-libs/libpthread.so"
 
       - name: Build opencode-native for bionic
         env:
@@ -137,7 +148,7 @@ jobs:
           RUSTFLAGS: -C link-arg=-lc++abi -C link-arg=-L${{ github.workspace }}/android-libs
         run: |
           set -euo pipefail
-          cd vendor/cli-rs/packages/cli-rs
+          cd "$RUNNER_TEMP/cli-rs/packages/cli-rs"
           set +e
           cargo build -p opencode-cli --bin opencode-native --release \
             --target aarch64-linux-android -v 2>&1 | tee /tmp/frontend.log
@@ -149,7 +160,7 @@ jobs:
         if: success()
         run: |
           set -euo pipefail
-          BIN=vendor/cli-rs/packages/cli-rs/target/aarch64-linux-android/release/opencode-native
+          BIN="$RUNNER_TEMP/cli-rs/packages/cli-rs/target/aarch64-linux-android/release/opencode-native"
           test -x "$BIN"
           file "$BIN"
           readelf -h "$BIN" | grep -E 'Class|Machine|Type'
@@ -167,7 +178,10 @@ jobs:
           fi
           ls -lh "$BIN"
           readelf -d "$BIN" | grep NEEDED || true
-          sha256sum "$BIN" | tee "$BIN.sha256"
+          mkdir -p dist
+          cp "$BIN" dist/opencode-native
+          (cd dist && sha256sum opencode-native > opencode-native.sha256)
+          ls -lh dist
           cp /tmp/frontend.log frontend.log
 
       - name: Upload frontend
@@ -176,7 +190,7 @@ jobs:
         with:
           name: opencode-native-android-${{ inputs.cli_ref }}
           path: |
-            vendor/cli-rs/packages/cli-rs/target/aarch64-linux-android/release/opencode-native
-            vendor/cli-rs/packages/cli-rs/target/aarch64-linux-android/release/opencode-native.sha256
+            dist/opencode-native
+            dist/opencode-native.sha256
             frontend.log
           if-no-files-found: warn

@@ -57,6 +57,35 @@ jobs:
             echo "== dynamic"
             readelf -d "$BIN" | head -20
           } | tee "$OUT"
+      - name: Boot the ELF under qemu on a Termux rootfs
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-user-static
+          ROOT="$RUNNER_TEMP/rootfs"
+          python3 scripts/fetch-termux-rootfs.py --tag aarch64 --dest "$ROOT"
+          BIN=$(find "$RUNNER_TEMP/elf" -type f -name 'opencode-native' | head -1)
+          chmod +x "$BIN"
+          echo "== --version"
+          QEMU_LD_PREFIX="$ROOT" qemu-aarch64-static -L "$ROOT" "$BIN" --version
+          echo "== serve --stdio"
+          mkdir -p "$RUNNER_TEMP/home"
+          ( tail -f /dev/null | HOME="$RUNNER_TEMP/home" QEMU_LD_PREFIX="$ROOT" \
+              qemu-aarch64-static -L "$ROOT" "$BIN" serve --stdio --port 0 \
+              > "$RUNNER_TEMP/serve.out" 2> "$RUNNER_TEMP/serve.err" ) &
+          PID=$!
+          for i in $(seq 1 60); do
+            [ -s "$RUNNER_TEMP/serve.out" ] && break
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/serve.out"
+          cat "$RUNNER_TEMP/serve.err" >&2 || true
+          URL=$(sed -n 's/.*"url":"\([^"]*\)".*/\1/p' "$RUNNER_TEMP/serve.out" | head -1)
+          test -n "$URL"
+          curl -fsS --retry 5 --retry-delay 2 "$URL/api/info" | tee "$RUNNER_TEMP/info.json"
+          python3 -c 'import json,sys; b=json.load(open(sys.argv[1])); assert b["version"]=="2.4.3", b; assert isinstance(b.get("pid"), int), b; print("info ok:", b["version"], b["pid"])' "$RUNNER_TEMP/info.json"
+          kill "$PID" 2>/dev/null || true
+
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-elf-report
