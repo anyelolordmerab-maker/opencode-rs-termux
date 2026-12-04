@@ -157,10 +157,14 @@ jobs:
           # `clang` is exposed through CC, not PATH, so derive the toolchain bin from it.
           STRIP="$(dirname "${CC:-/usr/bin/cc}")/llvm-strip"
           if [ ! -x "$STRIP" ]; then
-            STRIP="$(find "${NDK:-/usr/local/lib/android/sdk/ndk}" -type f -name llvm-strip | head -1)"
+            STRIP="$(find "${NDK:-/usr/local/lib/android/sdk/ndk}" -type f -name 'llvm-strip*' -print -quit)"
           fi
-          test -x "$STRIP"
-          "$STRIP" --strip-all "$BIN"
+          echo "strip=$STRIP"
+          if [ -n "$STRIP" ] && [ -x "$STRIP" ]; then
+            "$STRIP" --strip-all "$BIN"
+          else
+            echo "::warning::llvm-strip not found; shipping with debug symbols"
+          fi
           ls -lh "$BIN"
           readelf -d "$BIN" | grep NEEDED || true
           sha256sum "$BIN" | tee "$BIN.sha256"
