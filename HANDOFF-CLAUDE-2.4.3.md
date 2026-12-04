@@ -100,6 +100,7 @@ opencode-rs-termux-clone/
 | Tabla de rutas 2.4.3 | `routes.gen.rs`: `OPERATION_COUNT = 195`, `OPENAPI_SHA256 = bc555d38…`; `verify-routes-2.4.3.py` → `195/195` |
 | Validación y tipos | `validation.gen.rs`, `types.gen.rs`, `methods.gen.rs` regenerados desde el spec 2.4.3 (run `47360035268`) |
 | Frontend 2.4.3 | `cli-rs` + opentui 0.9.9 compiló: ELF aarch64 PIE 445.212.656 B, SHA `1df9cf11…` (run `47346483653`) |
+| P0.1 location deepObject | Parche `scripts/patch-openapi-gen-2.4.3.py` + regen `dcd98fd`: `methods.gen.rs` tiene 75 `location[directory]` y 0 `("location", v.clone())`; preflight lo exige (`e413ecd`) |
 | Build frontend reciente | run `47360042847` verde (con overlays previos al regen; **no incluye** la tabla 195) |
 | OpenTUI bionic | `libopentui.a` 39 MB, SHA `b31eca28…` (run `47216117648`) |
 | Preflight | exige rutas 195/195 + SHA del OpenAPI (`scripts/preflight-static.py`) |
@@ -108,7 +109,7 @@ opencode-rs-termux-clone/
 
 | Fallo | Evidencia | Causa raíz |
 |---|---|---|
-| `rust-check` rojo | run `47360915380` | 231 `E0308` en `oc-client/src/methods.gen.rs` + `rpc_typed.rs` por `location` deepObject |
+| `rust-check` rojo (histórico) | run `47360915380` | 231 `E0308` por `location` deepObject; generados corregidos en `dcd98fd`; verificación local en curso |
 | `tree-sitter` 0.25 vs 0.27 | `opentui-crate/Cargo.toml` restaurado a 0.27; `oc-core` sigue en 0.25; `oc-tui` legado usa `opentui-core` 0.25 | `tree-sitter` declara `links`; no pueden convivir dos versiones |
 | Plugins sin Boa | `oc-server/src/plugins.rs` usa `oc_plugin_host` (Bun); `oc-js-plugin` no se importa | falta cablear el motor Boa y eliminar Bun |
 | Media/blob | `/api/experimental/media/:hash` sin handler; no hay tablas `blob`/`blob_ref` | subsistema `SessionBlob` de 2.4.3 no portado |
@@ -149,6 +150,43 @@ gh workflow run functional-parity-android.yml --ref main
 ```
 
 **Regla de oro para el siguiente agente:** **un cambio por run**. El último fallo se produjo por meter regen + versión + preflight + pins en la misma iteración. No repitas eso.
+
+### 4.1 Compilación/verificación local en Termux (sin CI)
+
+El teléfono **sí tiene** `cargo 1.98.1` y `rustfmt 1.9.0` (no es la toolchain 1.99.0 del donante). No hay que compilar el ELF aquí; `cargo check` no enlaza y basta para cazar errores de tipos.
+
+```bash
+# Sandbox fuera del repo (el donante se extrae y se le aplican overlays)
+TMP=/data/data/com.termux/files/usr/tmp/opencode/check-donor
+rm -rf "$TMP" && mkdir -p "$TMP"
+git -C ~/community/eternal130 archive cf5d0754 | tar -x -C "$TMP"
+scripts/apply-overlays.sh "$TMP"
+
+# Recorte SOLO para el check local: el TUI legado arrastra opentui git 0.25
+# y oc-js-plugin añade Boa; ninguno hace falta para oc-client/oc-server.
+# Ver §6.2 para el arreglo definitivo en overlays.
+python3 - "$TMP/Cargo.toml" "$TMP/crates/oc-server/Cargo.toml" <<'PY'
+import sys,re
+p=sys.argv[1]; s=open(p).read()
+for m in ['crates/oc-syntax','crates/oc-tui','crates/oc-tui-core','crates/oc-cli','tools/parity']:
+    s=s.replace(f'    "{m}",\n','')
+s=re.sub(r'^opentui-(core|keymap|solid)\s*=.*\n','',s,flags=re.M)
+open(p,'w').write(s)
+s2=open(sys.argv[2]).read().replace('oc-tui = { workspace = true }\n','')
+open(sys.argv[2],'w').write(s2)
+PY
+
+export CARGO_TARGET_DIR=/data/data/com.termux/files/usr/tmp/opencode/target-check
+export CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
+cargo check -p oc-client --lib   # 1 job: ~0,9 GB RAM disponible
+```
+
+**Coste medido:** ~42 MB de crates (159 paquetes; 69,3 MB si se incluyen Windows/wasm), ~100 MB de fuentes extraídas, ~0,5–0,8 GB de `target/`. Con 1,9 GB libres no cabía; tras borrar restos de iteraciones (`ovl*`, `exp*`, `fe15`, `donor-core-git`) quedaron 3,7 GB y sí cabe. **No borrar** `~/.cargo/registry/src` si se van a repetir checks: re-extraer cuesta tiempo.
+
+**Estado de la prueba local (2026-12-04):** ya se descargaron las 159 crates (~42 MB); `cargo check --offline` no pide más red. El único cuello es la compilación nativa de `aws-lc-sys` (C de rustls), que con 1 job tarda. Si falla por NDK/cmake en Termux, el check de tipos completo queda para CI; el generador y el fix de `location` ya están verificados localmente.
+
+**Ojo:** al aplicar overlays, el workspace pasa a 2.4.3 y añade miembros/deps (Boa, rusqlite, webpki), así que Cargo **re-resuelve** el lock y puede elegir versiones más nuevas que las del `Cargo.lock` 2.0.24. Si una versión exige rustc >1.98, el fallo es de toolchain, no del código. Para el check local conviene recortar miembros como arriba.
+
 
 ---
 
@@ -350,6 +388,8 @@ No cambies el bloque que fuerza `Ty::Named("QueryLocation")`: `QueryLocation` ex
 9. **`verify-patches.sh` usa `git archive`:** no borrar `.git` del donante antes.
 10. **SSE/WS no se prueban con `curl`:** usar cliente SSE/WS real.
 11. **No bundling:** un cambio por run. El fallo de 231 errores vino de meter demasiadas cosas juntas.
+12. **Nunca `pkill -f`:** puede matar la shell del propio agente (pasó con `cargo check -p oc-client`). Matar por PID (`kill <pid>`), comprobando antes con `pgrep -x cargo`.
+13. **`registry/src` es lo que llena el disco,** no las descargas: 1 GB extraído frente a ~100 MB de `.crate`. No borrar `src` si se van a repetir checks; borrar restos de iteraciones (`ovl*`, `exp*`, `fe15`, `donor-core-git`).
 
 ---
 
