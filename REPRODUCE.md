@@ -93,3 +93,25 @@ En CI esto es `rust-check.yml` (host + Android + clippy) y
 - ZIP 36.867.476 B, SHA-256 `9325dde7de1adafa9a8e1b566a34b0bbbce2e75639c4a20d1933332e93086e58`.
 - ELF 58 MiB, `tar.zst` 16 MiB. **No descargado al teléfono** (requiere
   autorización explícita).
+
+## Frontend `opencode-native` 2.4.3 (bionic)
+
+```sh
+# Compila el CLI/TUI oficial + servidor Rust embebido (en CI, nunca en el teléfono).
+gh workflow run build-frontend-android.yml --ref main \
+  -f cli_ref=v2.4.3 -f opentui_run_id=47216117648
+
+# Verifica el ELF resultante sin descargarlo al teléfono.
+gh workflow run verify-frontend-elf.yml --ref main -f run_id=<run del build>
+```
+
+El workflow ensambla el donante, aplica `overlays/`, ejecuta
+`scripts/integrate-donor-server.py` (hace que `opencode serve` arranque
+`oc_server::boot::boot_and_serve` en el mismo proceso) y publica
+`opencode-native-android-v2.4.3` + `.sha256`.
+
+Preflight obligatorio antes de cada build:
+
+```sh
+python3 scripts/preflight-static.py
+```
