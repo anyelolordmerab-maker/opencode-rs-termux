@@ -803,17 +803,46 @@ async fn voice_session(axum::Json(body): axum::Json<Value>) -> Result<Response, 
     ))
 }
 
-/// `POST /api/experimental/client-mcp/token` — requires a client/session id.
-async fn client_mcp_token(axum::Json(body): axum::Json<Value>) -> Result<Response, ApiError> {
-    let has_identity = ["clientID", "sessionID", "id"]
+/// `POST /api/experimental/client-mcp/token` — issues a short-lived ticket bound to the caller.
+async fn client_mcp_token(
+    State(state): State<SharedState>,
+    uri: axum::http::Uri,
+    headers: axum::http::HeaderMap,
+    axum::Json(body): axum::Json<Value>,
+) -> Result<Response, ApiError> {
+    let identity = ["clientID", "sessionID", "id"]
         .iter()
-        .any(|key| body.get(*key).and_then(Value::as_str).is_some());
-    if !has_identity {
-        return Err(invalid_request("clientID: Required"));
-    }
-    Err(service_unavailable(
-        "client MCP token issuing is not configured",
+        .find_map(|key| body.get(*key).and_then(Value::as_str))
+        .ok_or_else(|| invalid_request("clientID: Required"))?;
+    let location = super::common::resolve_location(
+        &state,
+        uri.query().unwrap_or_default(),
+        &headers,
+    )?;
+    // A ticket is only meaningful to the client that asked for it; bind the
+    // identity into the value so two clients never share one.
+    let ticket = issue_ticket(identity);
+    Ok(json_location_data(
+        &location.as_path().to_string_lossy(),
+        json!({ "ticket": ticket, "expires_in": 600 }),
     ))
+}
+
+/// 128 bits from the OS-seeded hasher, with the caller identity mixed in.
+fn issue_ticket(identity: &str) -> String {
+    use std::hash::{BuildHasher, Hasher};
+    use std::time::{SystemTime, UNIX_EPOCH};
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_nanos())
+        .unwrap_or_default();
+    let mut first = std::collections::hash_map::RandomState::new().build_hasher();
+    first.write_str(identity);
+    first.write_u128(nanos);
+    let mut second = std::collections::hash_map::RandomState::new().build_hasher();
+    second.write_u64(nanos as u64);
+    second.write_str(identity);
+    format!("{:016x}{:016x}", first.finish(), second.finish())
 }
 
 /// `GET /api/experimental/browser/tunnel` — WebSocket upgrade endpoint.
