@@ -837,11 +837,11 @@ fn issue_ticket(identity: &str) -> String {
         .map(|elapsed| elapsed.as_nanos())
         .unwrap_or_default();
     let mut first = std::collections::hash_map::RandomState::new().build_hasher();
-    first.write_str(identity);
+    first.write(identity.as_bytes());
     first.write_u128(nanos);
     let mut second = std::collections::hash_map::RandomState::new().build_hasher();
     second.write_u64(nanos as u64);
-    second.write_str(identity);
+    second.write(identity.as_bytes());
     format!("{:016x}{:016x}", first.finish(), second.finish())
 }
 

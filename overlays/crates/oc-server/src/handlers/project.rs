@@ -85,7 +85,7 @@ async fn project_list(
 async fn ensure_project_row(state: &SharedState, location: &std::path::Path) {
     use oc_core::project::{ProjectRow, ProjectStore, SqliteProjectStore};
     let info = oc_core::project_discovery::from_directory(location).await;
-    let store = SqliteProjectStore::new(state.engine.db.clone());
+    let store = SqliteProjectStore::new((*state.engine.db).clone());
     if store.project(&info.id).await.is_some() {
         return;
     }
