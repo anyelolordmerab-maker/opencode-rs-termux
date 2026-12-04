@@ -431,6 +431,13 @@ async fn model_list(
     let location = resolve_location(&state, uri.query().unwrap_or_default(), &headers)?;
     let _services = services(&state, &location).await?;
     let mut data = location_model_entries(&state.engine, &location).await;
+    // 2.4.3 `Model.available()` only offers chat models to sessions.
+    data.retain(|model| {
+        model
+            .get("type")
+            .and_then(serde_json::Value::as_str)
+            .is_none_or(|kind| kind == "chat")
+    });
     oc_core::provider_catalog::model_shape::sort_by_release_desc(&mut data);
     let data = oc_core::provider_catalog::model_shape::prefer_free(data);
     Ok(json_location_data(&location.as_path().to_string_lossy(), Value::Array(data)))
