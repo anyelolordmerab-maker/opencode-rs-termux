@@ -141,6 +141,18 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/android-libs"
           printf 'INPUT(-lc)\n' > "$GITHUB_WORKSPACE/android-libs/libpthread.so"
 
+      # Type errors surface in minutes here instead of after a 30-minute
+      # release link. Same profile and target, so nothing is wasted.
+      - name: Type-check the integrated binary first
+        env:
+          CXXSTDLIB: c++_static
+          RUSTFLAGS: -C link-arg=-lc++abi -C link-arg=-L${{ github.workspace }}/android-libs
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/cli-rs/packages/cli-rs"
+          cargo check --release -p opencode-cli --bin opencode-native \
+            --target aarch64-linux-android
+
       - name: Build opencode-native for bionic
         env:
           # The `cc` crate links Android C++ as libc++_shared.so by default; a
