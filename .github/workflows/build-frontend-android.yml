@@ -118,11 +118,9 @@ jobs:
           cd vendor/cli-rs/packages/cli-rs
           set +e
           cargo build -p opencode-cli --bin opencode-native --release \
-            --target aarch64-linux-android --message-format=json \
-            > /tmp/frontend.json 2>/tmp/frontend.err
-          RC=$?
+            --target aarch64-linux-android -v 2>&1 | tee /tmp/frontend.log
+          RC=${PIPESTATUS[0]}
           set -e
-          python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/frontend.json || true
           exit $RC
 
       - name: Verify binary
@@ -145,6 +143,5 @@ jobs:
           path: |
             vendor/cli-rs/packages/cli-rs/target/aarch64-linux-android/release/opencode-native
             vendor/cli-rs/packages/cli-rs/target/aarch64-linux-android/release/opencode-native.sha256
-            /tmp/frontend.summary
-            /tmp/frontend.err
+            /tmp/frontend.log
           if-no-files-found: warn
