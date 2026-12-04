@@ -75,7 +75,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<AgentListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -92,7 +92,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "agentID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<AgentGetQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -109,7 +109,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<CommandListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -126,7 +126,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ConfigGetQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -238,7 +238,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<DebugLocationEvictQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -284,11 +284,7 @@ pub static ROUTES: &[Route] = &[
         client_method: "experimental::artifacts_list",
         path_params: &[],
         query_params: &[
-            QueryParam {
-                name: "location",
-                rust_type: "Option<ExperimentalArtifactsListQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
             QueryParam { name: "provider", rust_type: "Option<String>", required: false },
             QueryParam { name: "sessionID", rust_type: "Option<SessionId>", required: false },
         ],
@@ -306,7 +302,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalArtifactsCreateQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "ArtifactCreateInput (`Artifact.CreateInput`)",
@@ -323,7 +319,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalArtifactsProvidersQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -340,7 +336,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "artifactID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalArtifactsDeleteQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -357,7 +353,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "artifactID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalArtifactsGetQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -374,7 +370,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "artifactID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalArtifactsUpdateQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "ArtifactUpdateInput (`Artifact.UpdateInput`)",
@@ -394,7 +390,7 @@ pub static ROUTES: &[Route] = &[
         ],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalArtifactsViewQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -517,11 +513,7 @@ pub static ROUTES: &[Route] = &[
         client_method: "mcp::client",
         path_params: &[],
         query_params: &[
-            QueryParam {
-                name: "location",
-                rust_type: "Option<ExperimentalMcpClientQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
             QueryParam { name: "name", rust_type: "String", required: false },
             QueryParam { name: "ticket", rust_type: "Option<String>", required: false },
         ],
@@ -538,11 +530,7 @@ pub static ROUTES: &[Route] = &[
         client_method: "mcp::client_token",
         path_params: &[],
         query_params: &[
-            QueryParam {
-                name: "location",
-                rust_type: "Option<ExperimentalMcpClientTokenQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
             QueryParam { name: "name", rust_type: "String", required: false },
         ],
         request_schema: "",
@@ -572,7 +560,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalFlagGetQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -589,7 +577,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalFsUnwatchQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "ExperimentalFsUnwatchBody",
@@ -606,7 +594,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalFsWatchQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "ExperimentalFsWatchBody",
@@ -622,11 +610,7 @@ pub static ROUTES: &[Route] = &[
         client_method: "fs::write",
         path_params: &[],
         query_params: &[
-            QueryParam {
-                name: "location",
-                rust_type: "Option<ExperimentalFsWriteQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
             QueryParam { name: "path", rust_type: "String", required: false },
         ],
         request_schema: "bytes (application/octet-stream)",
@@ -721,7 +705,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalIntegrationWellknownAddQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "ExperimentalIntegrationWellknownAddBody",
@@ -825,7 +809,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "server", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalMcpRemoveQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -842,7 +826,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "server", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalMcpAddQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "ExperimentalMcpAddBody",
@@ -859,7 +843,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "server", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalMcpConnectQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -876,7 +860,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "server", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalMcpDisconnectQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1339,7 +1323,7 @@ pub static ROUTES: &[Route] = &[
         ],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalSkillFileQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1421,7 +1405,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ExperimentalUsageLimitsQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1464,7 +1448,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<FormListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1481,11 +1465,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[
             QueryParam { name: "limit", rust_type: "Option<String>", required: false },
-            QueryParam {
-                name: "location",
-                rust_type: "Option<FsFindQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
             QueryParam { name: "query", rust_type: "String", required: false },
             QueryParam { name: "type", rust_type: "Option<FsFindQueryType>", required: false },
         ],
@@ -1502,11 +1482,7 @@ pub static ROUTES: &[Route] = &[
         client_method: "fs::list",
         path_params: &[],
         query_params: &[
-            QueryParam {
-                name: "location",
-                rust_type: "Option<FsListQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
             QueryParam { name: "path", rust_type: "Option<String>", required: false },
         ],
         request_schema: "",
@@ -1523,7 +1499,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "path", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<FsReadQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1553,7 +1529,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<IntegrationListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1570,7 +1546,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "integrationID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<IntegrationGetQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1587,7 +1563,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "integrationID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<IntegrationCommandConnectQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "IntegrationCommandConnectBody",
@@ -1607,7 +1583,7 @@ pub static ROUTES: &[Route] = &[
         ],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<IntegrationCommandCancelQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1627,7 +1603,7 @@ pub static ROUTES: &[Route] = &[
         ],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<IntegrationCommandStatusQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1644,7 +1620,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "integrationID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<IntegrationConnectExternalQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "IntegrationConnectExternalBody",
@@ -1661,7 +1637,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "integrationID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<IntegrationConnectKeyQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "IntegrationConnectKeyBody",
@@ -1678,7 +1654,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "integrationID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<IntegrationOauthConnectQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "IntegrationOauthConnectBody",
@@ -1698,7 +1674,7 @@ pub static ROUTES: &[Route] = &[
         ],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<IntegrationOauthCancelQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1718,7 +1694,7 @@ pub static ROUTES: &[Route] = &[
         ],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<IntegrationOauthStatusQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1738,7 +1714,7 @@ pub static ROUTES: &[Route] = &[
         ],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<IntegrationOauthCompleteQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "IntegrationOauthCompleteBody",
@@ -1755,7 +1731,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<LocationGetQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1785,7 +1761,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<McpListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1802,7 +1778,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<McpResourceCatalogQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1818,11 +1794,7 @@ pub static ROUTES: &[Route] = &[
         client_method: "model::list",
         path_params: &[],
         query_params: &[
-            QueryParam {
-                name: "location",
-                rust_type: "Option<ModelListQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
             QueryParam { name: "types", rust_type: "Option<ModelListQueryTypes>", required: false },
         ],
         request_schema: "",
@@ -1839,7 +1811,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ModelDefaultQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1869,7 +1841,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<PermissionRequestListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1929,7 +1901,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<PluginListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -1946,7 +1918,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<PluginCheckQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "PluginCheckBody",
@@ -1963,11 +1935,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[
             QueryParam { name: "id", rust_type: "PluginId", required: false },
-            QueryParam {
-                name: "location",
-                rust_type: "Option<PluginGuiQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
         ],
         request_schema: "",
         response_schema: "PluginGuiResponse",
@@ -1983,7 +1951,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<PluginUpdateQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "PluginUpdateBody",
@@ -2030,7 +1998,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ProviderListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2047,7 +2015,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "providerID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ProviderGetQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2064,7 +2032,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<PtyListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2081,7 +2049,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<PtyCreateQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "PtyCreateBody",
@@ -2098,7 +2066,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "ptyID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<PtyRemoveQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2115,7 +2083,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "ptyID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<PtyGetQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2132,7 +2100,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "ptyID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<PtyUpdateQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "PtyUpdateBody",
@@ -2170,7 +2138,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "ptyID", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<PtyConnectTokenQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2187,7 +2155,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ReferenceListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2207,7 +2175,7 @@ pub static ROUTES: &[Route] = &[
         ],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<RpcCallQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "RpcInput (`Rpc.Input`)",
@@ -2802,7 +2770,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ShellListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2819,7 +2787,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ShellCreateQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "ShellCreateBody",
@@ -2836,7 +2804,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "id", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ShellRemoveQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2853,7 +2821,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[PathParam { name: "id", rust_type: "String" }],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<ShellGetQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2871,11 +2839,7 @@ pub static ROUTES: &[Route] = &[
         query_params: &[
             QueryParam { name: "cursor", rust_type: "Option<String>", required: false },
             QueryParam { name: "limit", rust_type: "Option<String>", required: false },
-            QueryParam {
-                name: "location",
-                rust_type: "Option<ShellOutputQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
         ],
         request_schema: "",
         response_schema: "ShellOutputResponse",
@@ -2891,7 +2855,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<SkillListQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2908,7 +2872,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<VcsGetQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2925,7 +2889,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<VcsBaseQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -2942,11 +2906,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[
             QueryParam { name: "limit", rust_type: "Option<String>", required: false },
-            QueryParam {
-                name: "location",
-                rust_type: "Option<VcsBranchListQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
             QueryParam { name: "search", rust_type: "Option<String>", required: false },
         ],
         request_schema: "",
@@ -2964,11 +2924,7 @@ pub static ROUTES: &[Route] = &[
         query_params: &[
             QueryParam { name: "base", rust_type: "Option<String>", required: false },
             QueryParam { name: "context", rust_type: "Option<String>", required: false },
-            QueryParam {
-                name: "location",
-                rust_type: "Option<VcsDiffQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
             QueryParam { name: "mode", rust_type: "VcsMode", required: false },
             QueryParam { name: "untracked", rust_type: "Option<VcsUntracked>", required: false },
         ],
@@ -2985,11 +2941,7 @@ pub static ROUTES: &[Route] = &[
         client_method: "vcs::init",
         path_params: &[],
         query_params: &[
-            QueryParam {
-                name: "location",
-                rust_type: "Option<VcsInitQueryLocation>",
-                required: false,
-            },
+            QueryParam { name: "location", rust_type: "Option<QueryLocation>", required: false },
             QueryParam { name: "provider", rust_type: "Option<String>", required: false },
         ],
         request_schema: "",
@@ -3006,7 +2958,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<VcsStatusQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",
@@ -3023,7 +2975,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<WebsearchQueryQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "WebsearchQueryBody",
@@ -3040,7 +2992,7 @@ pub static ROUTES: &[Route] = &[
         path_params: &[],
         query_params: &[QueryParam {
             name: "location",
-            rust_type: "Option<WebsearchProvidersQueryLocation>",
+            rust_type: "Option<QueryLocation>",
             required: false,
         }],
         request_schema: "",

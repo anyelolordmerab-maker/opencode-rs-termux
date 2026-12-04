@@ -222,8 +222,10 @@ pub mod agent {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::AgentListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -259,8 +261,10 @@ pub mod agent {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::AgentGetResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -314,8 +318,10 @@ pub mod command {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::CommandListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -367,8 +373,10 @@ pub mod config {
             options: &crate::transport::RequestOptions,
         ) -> Result<Vec<crate::types::ConfigEntry>, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -678,8 +686,10 @@ pub mod debug {
                 options: &crate::transport::RequestOptions,
             ) -> Result<(), crate::ClientError> {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 self.client
@@ -869,8 +879,10 @@ pub mod experimental {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ExperimentalArtifactsListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             if let Some(v) = &query.provider {
                 pairs.push(("provider".to_owned(), v.clone()));
@@ -913,8 +925,10 @@ pub mod experimental {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ExperimentalArtifactsCreateResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -957,8 +971,10 @@ pub mod experimental {
         ) -> Result<crate::types::ExperimentalArtifactsProvidersResponse, crate::ClientError>
         {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -999,8 +1015,10 @@ pub mod experimental {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -1042,8 +1060,10 @@ pub mod experimental {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ExperimentalArtifactsGetResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -1086,8 +1106,10 @@ pub mod experimental {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ExperimentalArtifactsUpdateResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -1134,8 +1156,10 @@ pub mod experimental {
             options: &crate::transport::RequestOptions,
         ) -> Result<Vec<u8>, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -1481,8 +1505,10 @@ pub mod experimental {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ExperimentalFlagGetResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -2591,8 +2617,10 @@ pub mod experimental {
             options: &crate::transport::RequestOptions,
         ) -> Result<Vec<u8>, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -2802,8 +2830,10 @@ pub mod experimental {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ExperimentalUsageLimitsResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -2922,8 +2952,10 @@ pub mod form {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::FormListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -2976,8 +3008,10 @@ pub mod fs {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -3016,8 +3050,10 @@ pub mod fs {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -3056,8 +3092,10 @@ pub mod fs {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ExperimentalFsWriteResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             pairs.push(("path".to_owned(), query.path.clone()));
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
@@ -3098,8 +3136,10 @@ pub mod fs {
             if let Some(v) = &query.limit {
                 pairs.push(("limit".to_owned(), v.clone()));
             }
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             pairs.push(("query".to_owned(), query.query.clone()));
             if let Some(v) = &query.type_ {
@@ -3138,8 +3178,10 @@ pub mod fs {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::FsListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             if let Some(v) = &query.path {
                 pairs.push(("path".to_owned(), v.clone()));
@@ -3179,8 +3221,10 @@ pub mod fs {
             options: &crate::transport::RequestOptions,
         ) -> Result<Vec<u8>, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -3458,8 +3502,10 @@ pub mod integration {
             ) -> Result<crate::types::IntegrationCommandConnectResponse, crate::ClientError>
             {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 let body_value = crate::transport::encode_body(body)?;
@@ -3506,8 +3552,10 @@ pub mod integration {
                 options: &crate::transport::RequestOptions,
             ) -> Result<(), crate::ClientError> {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 self.client
@@ -3556,8 +3604,10 @@ pub mod integration {
             ) -> Result<crate::types::IntegrationCommandStatusResponse, crate::ClientError>
             {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 self.client
@@ -3615,8 +3665,10 @@ pub mod integration {
                 options: &crate::transport::RequestOptions,
             ) -> Result<(), crate::ClientError> {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 let body_value = crate::transport::encode_body(body)?;
@@ -3662,8 +3714,10 @@ pub mod integration {
                 options: &crate::transport::RequestOptions,
             ) -> Result<(), crate::ClientError> {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 let body_value = crate::transport::encode_body(body)?;
@@ -3719,8 +3773,10 @@ pub mod integration {
             ) -> Result<crate::types::IntegrationOauthConnectResponse, crate::ClientError>
             {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 let body_value = crate::transport::encode_body(body)?;
@@ -3767,8 +3823,10 @@ pub mod integration {
                 options: &crate::transport::RequestOptions,
             ) -> Result<(), crate::ClientError> {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 self.client
@@ -3817,8 +3875,10 @@ pub mod integration {
             ) -> Result<crate::types::IntegrationOauthStatusResponse, crate::ClientError>
             {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 self.client
@@ -3868,8 +3928,10 @@ pub mod integration {
                 options: &crate::transport::RequestOptions,
             ) -> Result<(), crate::ClientError> {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 let body_value = crate::transport::encode_body(body)?;
@@ -3926,8 +3988,10 @@ pub mod integration {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -3969,8 +4033,10 @@ pub mod integration {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::IntegrationListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -4006,8 +4072,10 @@ pub mod integration {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::IntegrationGetResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -4081,8 +4149,10 @@ pub mod location {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::LocationPublicInfo, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -4165,8 +4235,10 @@ pub mod mcp {
                 options: &crate::transport::RequestOptions,
             ) -> Result<crate::types::McpResourceCatalogResponse, crate::ClientError> {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 self.client
@@ -4208,8 +4280,10 @@ pub mod mcp {
             options: &crate::transport::RequestOptions,
         ) -> Result<bool, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             pairs.push(("name".to_owned(), query.name.clone()));
             if let Some(v) = &query.ticket {
@@ -4248,8 +4322,10 @@ pub mod mcp {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ExperimentalMcpClientTokenResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             pairs.push(("name".to_owned(), query.name.clone()));
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
@@ -4290,8 +4366,10 @@ pub mod mcp {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -4330,8 +4408,10 @@ pub mod mcp {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -4371,8 +4451,10 @@ pub mod mcp {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -4410,8 +4492,10 @@ pub mod mcp {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -4452,8 +4536,10 @@ pub mod mcp {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::McpListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -4670,8 +4756,10 @@ pub mod model {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ModelListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             if let Some(v) = &query.types {
                 pairs.push(("types".to_owned(), v.clone()));
@@ -4709,8 +4797,10 @@ pub mod model {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ModelDefaultResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -4765,8 +4855,10 @@ pub mod permission {
             ) -> Result<crate::types::PermissionRequestListResponse, crate::ClientError>
             {
                 let mut pairs: Vec<(String, String)> = Vec::new();
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 let mut hdrs: Vec<(&'static str, String)> = Vec::new();
                 self.client
@@ -4956,8 +5048,10 @@ pub mod plugin {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::PluginListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -4993,8 +5087,10 @@ pub mod plugin {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::PluginCheckResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -5032,8 +5128,10 @@ pub mod plugin {
         ) -> Result<crate::types::PluginGuiResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
             pairs.push(("id".to_owned(), query.id.clone()));
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -5069,8 +5167,10 @@ pub mod plugin {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -5215,8 +5315,10 @@ pub mod provider {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ProviderListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -5252,8 +5354,10 @@ pub mod provider {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ProviderGetResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -5307,8 +5411,10 @@ pub mod pty {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::PtyListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -5344,8 +5450,10 @@ pub mod pty {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::PtyCreateResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -5384,8 +5492,10 @@ pub mod pty {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -5423,8 +5533,10 @@ pub mod pty {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::PtyGetResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -5462,8 +5574,10 @@ pub mod pty {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::PtyUpdateResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -5555,8 +5669,10 @@ pub mod pty {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::PtyConnectTokenResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             if let Some(v) = &query.x_opencode_ticket {
@@ -5617,8 +5733,10 @@ pub mod reference {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ReferenceListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -5673,8 +5791,10 @@ pub mod rpc {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::RpcOutput, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -7799,8 +7919,10 @@ pub mod shell {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ShellListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -7836,8 +7958,10 @@ pub mod shell {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ShellCreateResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -7876,8 +8000,10 @@ pub mod shell {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -7914,8 +8040,10 @@ pub mod shell {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::ShellGetResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -7958,8 +8086,10 @@ pub mod shell {
             if let Some(v) = &query.limit {
                 pairs.push(("limit".to_owned(), v.clone()));
             }
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -8012,8 +8142,10 @@ pub mod skill {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::SkillListResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -8070,8 +8202,10 @@ pub mod vcs {
                 if let Some(v) = &query.limit {
                     pairs.push(("limit".to_owned(), v.clone()));
                 }
-                if let Some(v) = &query.location {
-                    pairs.push(("location".to_owned(), v.clone()));
+                if let Some(loc) = &query.location {
+                    if let Some(dir) = &loc.directory {
+                        pairs.push(("location[directory]".to_owned(), dir.clone()));
+                    }
                 }
                 if let Some(v) = &query.search {
                     pairs.push(("search".to_owned(), v.clone()));
@@ -8116,8 +8250,10 @@ pub mod vcs {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::VcsGetResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -8152,8 +8288,10 @@ pub mod vcs {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::VcsBaseResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -8194,8 +8332,10 @@ pub mod vcs {
             if let Some(v) = &query.context {
                 pairs.push(("context".to_owned(), v.clone()));
             }
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             pairs.push(("mode".to_owned(), query.mode.as_str().to_owned()));
             if let Some(v) = &query.untracked {
@@ -8234,8 +8374,10 @@ pub mod vcs {
             options: &crate::transport::RequestOptions,
         ) -> Result<(), crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             if let Some(v) = &query.provider {
                 pairs.push(("provider".to_owned(), v.clone()));
@@ -8273,8 +8415,10 @@ pub mod vcs {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::VcsStatusResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client
@@ -8333,8 +8477,10 @@ pub mod websearch {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::WebsearchQueryResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             let body_value = crate::transport::encode_body(body)?;
@@ -8371,8 +8517,10 @@ pub mod websearch {
             options: &crate::transport::RequestOptions,
         ) -> Result<crate::types::WebsearchProvidersResponse, crate::ClientError> {
             let mut pairs: Vec<(String, String)> = Vec::new();
-            if let Some(v) = &query.location {
-                pairs.push(("location".to_owned(), v.clone()));
+            if let Some(loc) = &query.location {
+                if let Some(dir) = &loc.directory {
+                    pairs.push(("location[directory]".to_owned(), dir.clone()));
+                }
             }
             let mut hdrs: Vec<(&'static str, String)> = Vec::new();
             self.client

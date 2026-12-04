@@ -1,7 +1,7 @@
 // Generated file — DO NOT EDIT by hand.
 // Regenerate with: cargo run -p openapi-gen
 // Source: tools/openapi-gen/openapi.json (sha256 bc555d388c3f484b42544a012652fdd915fba1b00309881570ae176f09b1e6da)
-//! Wire types for the opencode HttpApi (1626 generated types).
+//! Wire types for the opencode HttpApi (1552 generated types).
 //! Field names use exact wire spellings via `#[serde(rename)]` — camelCase,
 //! including `ID` suffixes (`sessionID`, `parentID`, ...).
 //! Unions: discriminated where the schema provides a singleton-enum tag,
@@ -20792,17 +20792,10 @@ pub struct WorktreeErrorEncoded {
     pub data: WorktreeErrorEncodedData,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct AgentListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct AgentListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<AgentListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `agent.list`.
@@ -20816,17 +20809,10 @@ pub struct AgentListResponse {
     pub data: Vec<AgentInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct AgentGetQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct AgentGetQuery {
     /// Wire param: `location` (query).
-    pub location: Option<AgentGetQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `agent.get`.
@@ -20840,17 +20826,10 @@ pub struct AgentGetResponse {
     pub data: AgentInfo,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct CommandListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CommandListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<CommandListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `command.list`.
@@ -20864,17 +20843,10 @@ pub struct CommandListResponse {
     pub data: Vec<CommandInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ConfigGetQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ConfigGetQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ConfigGetQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `credential.update`.
@@ -21066,17 +21038,10 @@ pub struct DebugHeapDumpResponse {
     pub memory: DebugHeapDumpResponseMemory,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct DebugLocationEvictQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DebugLocationEvictQuery {
     /// Wire param: `location` (query).
-    pub location: Option<DebugLocationEvictQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -21405,17 +21370,10 @@ pub struct EventSubscribeQuery {
     pub types: Option<EventSubscribeQueryTypes>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalArtifactsListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalArtifactsListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalArtifactsListQueryLocation>,
+    pub location: Option<QueryLocation>,
     /// Wire param: `provider` (query).
     pub provider: Option<String>,
     /// Wire param: `sessionID` (query).
@@ -21433,17 +21391,10 @@ pub struct ExperimentalArtifactsListResponse {
     pub data: Vec<ArtifactInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalArtifactsCreateQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalArtifactsCreateQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalArtifactsCreateQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `experimental.artifacts.create`.
@@ -21457,17 +21408,10 @@ pub struct ExperimentalArtifactsCreateResponse {
     pub data: ArtifactInfo,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalArtifactsProvidersQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalArtifactsProvidersQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalArtifactsProvidersQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `experimental.artifacts.providers`.
@@ -21481,30 +21425,16 @@ pub struct ExperimentalArtifactsProvidersResponse {
     pub data: Vec<ArtifactProvider>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalArtifactsDeleteQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalArtifactsDeleteQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalArtifactsDeleteQueryLocation>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalArtifactsGetQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalArtifactsGetQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalArtifactsGetQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `experimental.artifacts.get`.
@@ -21518,17 +21448,10 @@ pub struct ExperimentalArtifactsGetResponse {
     pub data: ArtifactContent,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalArtifactsUpdateQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalArtifactsUpdateQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalArtifactsUpdateQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `experimental.artifacts.update`.
@@ -21542,17 +21465,10 @@ pub struct ExperimentalArtifactsUpdateResponse {
     pub data: ArtifactInfo,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalArtifactsViewQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalArtifactsViewQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalArtifactsViewQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -21563,34 +21479,20 @@ pub struct ExperimentalAutomationListQuery {
     pub session_id: Option<SessionId>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalMcpClientQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalMcpClientQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalMcpClientQueryLocation>,
+    pub location: Option<QueryLocation>,
     /// Wire param: `name` (query).
     pub name: String,
     /// Wire param: `ticket` (query).
     pub ticket: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalMcpClientTokenQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalMcpClientTokenQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalMcpClientTokenQueryLocation>,
+    pub location: Option<QueryLocation>,
     /// Wire param: `name` (query).
     pub name: String,
     /// Wire param: `x-opencode-ticket` (header).
@@ -21608,17 +21510,10 @@ pub struct ExperimentalMcpClientTokenResponse {
     pub data: PtyTicketConnectToken,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalFlagGetQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalFlagGetQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalFlagGetQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `experimental.flag.get`.
@@ -21632,17 +21527,10 @@ pub struct ExperimentalFlagGetResponse {
     pub data: std::collections::BTreeMap<String, bool>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalFsUnwatchQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalFsUnwatchQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalFsUnwatchQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `experimental.fs.unwatch`.
@@ -21653,17 +21541,10 @@ pub struct ExperimentalFsUnwatchBody {
     pub path: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalFsWatchQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalFsWatchQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalFsWatchQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `experimental.fs.watch`.
@@ -21674,17 +21555,10 @@ pub struct ExperimentalFsWatchBody {
     pub path: String,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalFsWriteQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalFsWriteQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalFsWriteQueryLocation>,
+    pub location: Option<QueryLocation>,
     /// Wire param: `path` (query).
     pub path: String,
 }
@@ -21722,17 +21596,10 @@ pub struct ExperimentalGenerateTextBody {
     pub model: Option<ModelRef>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalIntegrationWellknownAddQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalIntegrationWellknownAddQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalIntegrationWellknownAddQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `experimental.integration.wellknown.add`.
@@ -21772,30 +21639,16 @@ pub struct ExperimentalJobListQuery {
     pub status: Option<JobStatus>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalMcpRemoveQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalMcpRemoveQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalMcpRemoveQueryLocation>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalMcpAddQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalMcpAddQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalMcpAddQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Discriminated union (each variant carries its tag field);
@@ -21815,30 +21668,16 @@ pub struct ExperimentalMcpAddBody {
     pub config: ExperimentalMcpAddBodyConfig,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalMcpConnectQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalMcpConnectQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalMcpConnectQueryLocation>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalMcpDisconnectQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalMcpDisconnectQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalMcpDisconnectQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -22092,17 +21931,10 @@ pub struct ExperimentalPersistentPtyReadQuery {
     pub lines: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalSkillFileQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalSkillFileQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalSkillFileQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -22192,17 +22024,10 @@ pub struct ExperimentalSpaceWriteResponse {
     pub spaces: Vec<ExperimentalSpaceWriteResponseSpacesItem>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ExperimentalUsageLimitsQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ExperimentalUsageLimitsQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ExperimentalUsageLimitsQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `experimental.usage.limits`.
@@ -22230,17 +22055,10 @@ pub struct ExperimentalVoiceSessionBody {
     pub transport: VoiceTransportInput,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct FormListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct FormListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<FormListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `form.list`.
@@ -22252,13 +22070,6 @@ pub struct FormListResponse {
     /// Wire field: `data`.
     #[serde(rename = "data")]
     pub data: Vec<FormInfo>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct FsFindQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -22283,7 +22094,7 @@ pub struct FsFindQuery {
     /// Wire param: `limit` (query).
     pub limit: Option<String>,
     /// Wire param: `location` (query).
-    pub location: Option<FsFindQueryLocation>,
+    pub location: Option<QueryLocation>,
     /// Wire param: `query` (query).
     pub query: String,
     /// Wire param: `type` (query).
@@ -22301,17 +22112,10 @@ pub struct FsFindResponse {
     pub data: Vec<FileSystemEntry>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct FsListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct FsListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<FsListQueryLocation>,
+    pub location: Option<QueryLocation>,
     /// Wire param: `path` (query).
     pub path: Option<String>,
 }
@@ -22327,30 +22131,16 @@ pub struct FsListResponse {
     pub data: Vec<FileSystemEntry>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct FsReadQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct FsReadQuery {
     /// Wire param: `location` (query).
-    pub location: Option<FsReadQueryLocation>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct IntegrationListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct IntegrationListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<IntegrationListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `integration.list`.
@@ -22364,17 +22154,10 @@ pub struct IntegrationListResponse {
     pub data: Vec<IntegrationInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct IntegrationGetQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct IntegrationGetQuery {
     /// Wire param: `location` (query).
-    pub location: Option<IntegrationGetQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `integration.get`.
@@ -22388,17 +22171,10 @@ pub struct IntegrationGetResponse {
     pub data: IntegrationInfo,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct IntegrationCommandConnectQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct IntegrationCommandConnectQuery {
     /// Wire param: `location` (query).
-    pub location: Option<IntegrationCommandConnectQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `integration.command.connect`.
@@ -22423,30 +22199,16 @@ pub struct IntegrationCommandConnectResponse {
     pub data: IntegrationCommandAttempt,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct IntegrationCommandCancelQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct IntegrationCommandCancelQuery {
     /// Wire param: `location` (query).
-    pub location: Option<IntegrationCommandCancelQueryLocation>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct IntegrationCommandStatusQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct IntegrationCommandStatusQuery {
     /// Wire param: `location` (query).
-    pub location: Option<IntegrationCommandStatusQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `integration.command.status`.
@@ -22460,17 +22222,10 @@ pub struct IntegrationCommandStatusResponse {
     pub data: IntegrationCommandAttemptStatus,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct IntegrationConnectExternalQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct IntegrationConnectExternalQuery {
     /// Wire param: `location` (query).
-    pub location: Option<IntegrationConnectExternalQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `integration.connect.external`.
@@ -22487,17 +22242,10 @@ pub struct IntegrationConnectExternalBody {
     pub label: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct IntegrationConnectKeyQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct IntegrationConnectKeyQuery {
     /// Wire param: `location` (query).
-    pub location: Option<IntegrationConnectKeyQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `integration.connect.key`.
@@ -22514,17 +22262,10 @@ pub struct IntegrationConnectKeyBody {
     pub label: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct IntegrationOauthConnectQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct IntegrationOauthConnectQuery {
     /// Wire param: `location` (query).
-    pub location: Option<IntegrationOauthConnectQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `integration.oauth.connect`.
@@ -22552,30 +22293,16 @@ pub struct IntegrationOauthConnectResponse {
     pub data: IntegrationAttemptEncoded,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct IntegrationOauthCancelQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct IntegrationOauthCancelQuery {
     /// Wire param: `location` (query).
-    pub location: Option<IntegrationOauthCancelQueryLocation>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct IntegrationOauthStatusQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct IntegrationOauthStatusQuery {
     /// Wire param: `location` (query).
-    pub location: Option<IntegrationOauthStatusQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `integration.oauth.status`.
@@ -22589,17 +22316,10 @@ pub struct IntegrationOauthStatusResponse {
     pub data: IntegrationAttemptStatus,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct IntegrationOauthCompleteQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct IntegrationOauthCompleteQuery {
     /// Wire param: `location` (query).
-    pub location: Option<IntegrationOauthCompleteQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `integration.oauth.complete`.
@@ -22610,30 +22330,16 @@ pub struct IntegrationOauthCompleteBody {
     pub code: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct LocationGetQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct LocationGetQuery {
     /// Wire param: `location` (query).
-    pub location: Option<LocationGetQueryLocation>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct McpListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct McpListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<McpListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `mcp.list`.
@@ -22647,17 +22353,10 @@ pub struct McpListResponse {
     pub data: Vec<McpServer>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct McpResourceCatalogQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct McpResourceCatalogQuery {
     /// Wire param: `location` (query).
-    pub location: Option<McpResourceCatalogQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `mcp.resource.catalog`.
@@ -22671,13 +22370,6 @@ pub struct McpResourceCatalogResponse {
     pub data: McpResourceCatalog,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ModelListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 /// Untagged union; serde matches variants in declared order (wire schema `ModelListQueryTypes`).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
@@ -22689,7 +22381,7 @@ pub enum ModelListQueryTypes {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ModelListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ModelListQueryLocation>,
+    pub location: Option<QueryLocation>,
     /// Wire param: `types` (query).
     pub types: Option<ModelListQueryTypes>,
 }
@@ -22705,17 +22397,10 @@ pub struct ModelListResponse {
     pub data: Vec<ModelInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ModelDefaultQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ModelDefaultQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ModelDefaultQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `model.default`.
@@ -22729,17 +22414,10 @@ pub struct ModelDefaultResponse {
     pub data: Option<ModelInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct PermissionRequestListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PermissionRequestListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<PermissionRequestListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `permission.request.list`.
@@ -22770,17 +22448,10 @@ pub struct PermissionSavedUpdateBody {
     pub resource: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct PluginListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PluginListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<PluginListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `plugin.list`.
@@ -22794,17 +22465,10 @@ pub struct PluginListResponse {
     pub data: Vec<PluginInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct PluginCheckQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PluginCheckQuery {
     /// Wire param: `location` (query).
-    pub location: Option<PluginCheckQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `plugin.check`.
@@ -22826,19 +22490,12 @@ pub struct PluginCheckResponse {
     pub data: Vec<PluginInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct PluginGuiQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PluginGuiQuery {
     /// Wire param: `id` (query).
     pub id: PluginId,
     /// Wire param: `location` (query).
-    pub location: Option<PluginGuiQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `plugin.gui`.
@@ -22852,17 +22509,10 @@ pub struct PluginGuiResponse {
     pub data: PluginGuiBundle,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct PluginUpdateQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PluginUpdateQuery {
     /// Wire param: `location` (query).
-    pub location: Option<PluginUpdateQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `plugin.update`.
@@ -22913,17 +22563,10 @@ pub struct ProjectUpdateBody {
     pub commands: Option<ProjectCommands>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ProviderListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ProviderListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ProviderListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `provider.list`.
@@ -22937,17 +22580,10 @@ pub struct ProviderListResponse {
     pub data: Vec<ProviderInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ProviderGetQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ProviderGetQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ProviderGetQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `provider.get`.
@@ -22961,17 +22597,10 @@ pub struct ProviderGetResponse {
     pub data: ProviderInfo,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct PtyListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PtyListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<PtyListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `pty.list`.
@@ -22985,17 +22614,10 @@ pub struct PtyListResponse {
     pub data: Vec<Pty>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct PtyCreateQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PtyCreateQuery {
     /// Wire param: `location` (query).
-    pub location: Option<PtyCreateQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `pty.create`.
@@ -23029,30 +22651,16 @@ pub struct PtyCreateResponse {
     pub data: Pty,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct PtyRemoveQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PtyRemoveQuery {
     /// Wire param: `location` (query).
-    pub location: Option<PtyRemoveQueryLocation>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct PtyGetQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PtyGetQuery {
     /// Wire param: `location` (query).
-    pub location: Option<PtyGetQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `pty.get`.
@@ -23066,17 +22674,10 @@ pub struct PtyGetResponse {
     pub data: Pty,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct PtyUpdateQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PtyUpdateQuery {
     /// Wire param: `location` (query).
-    pub location: Option<PtyUpdateQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -23121,17 +22722,10 @@ pub struct PtyConnectQuery {
     pub ticket: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct PtyConnectTokenQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PtyConnectTokenQuery {
     /// Wire param: `location` (query).
-    pub location: Option<PtyConnectTokenQueryLocation>,
+    pub location: Option<QueryLocation>,
     /// Wire param: `x-opencode-ticket` (header).
     pub x_opencode_ticket: Option<String>,
 }
@@ -23147,17 +22741,10 @@ pub struct PtyConnectTokenResponse {
     pub data: PtyTicketConnectToken,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ReferenceListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ReferenceListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ReferenceListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `reference.list`.
@@ -23171,17 +22758,10 @@ pub struct ReferenceListResponse {
     pub data: Vec<ReferenceInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct RpcCallQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct RpcCallQuery {
     /// Wire param: `location` (query).
-    pub location: Option<RpcCallQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -23645,17 +23225,10 @@ pub struct SessionViewBody {
     pub idle: f64,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ShellListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ShellListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ShellListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `shell.list`.
@@ -23669,17 +23242,10 @@ pub struct ShellListResponse {
     pub data: Vec<ShellInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ShellCreateQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ShellCreateQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ShellCreateQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `shell.create`.
@@ -23710,30 +23276,16 @@ pub struct ShellCreateResponse {
     pub data: ShellInfo,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ShellRemoveQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ShellRemoveQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ShellRemoveQueryLocation>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ShellGetQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ShellGetQuery {
     /// Wire param: `location` (query).
-    pub location: Option<ShellGetQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `shell.get`.
@@ -23747,13 +23299,6 @@ pub struct ShellGetResponse {
     pub data: ShellInfo,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct ShellOutputQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ShellOutputQuery {
     /// Wire param: `cursor` (query).
@@ -23761,7 +23306,7 @@ pub struct ShellOutputQuery {
     /// Wire param: `limit` (query).
     pub limit: Option<String>,
     /// Wire param: `location` (query).
-    pub location: Option<ShellOutputQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -23791,17 +23336,10 @@ pub struct ShellOutputResponse {
     pub data: ShellOutputResponseData,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct SkillListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SkillListQuery {
     /// Wire param: `location` (query).
-    pub location: Option<SkillListQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `skill.list`.
@@ -23815,17 +23353,10 @@ pub struct SkillListResponse {
     pub data: Vec<SkillInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct VcsGetQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct VcsGetQuery {
     /// Wire param: `location` (query).
-    pub location: Option<VcsGetQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `vcs.get`.
@@ -23839,17 +23370,10 @@ pub struct VcsGetResponse {
     pub data: VcsInfo,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct VcsBaseQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct VcsBaseQuery {
     /// Wire param: `location` (query).
-    pub location: Option<VcsBaseQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `vcs.base`.
@@ -23863,19 +23387,12 @@ pub struct VcsBaseResponse {
     pub data: Option<VcsBase>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct VcsBranchListQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct VcsBranchListQuery {
     /// Wire param: `limit` (query).
     pub limit: Option<String>,
     /// Wire param: `location` (query).
-    pub location: Option<VcsBranchListQueryLocation>,
+    pub location: Option<QueryLocation>,
     /// Wire param: `search` (query).
     pub search: Option<String>,
 }
@@ -23891,13 +23408,6 @@ pub struct VcsBranchListResponse {
     pub data: VcsBranchList,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct VcsDiffQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct VcsDiffQuery {
     /// Wire param: `base` (query).
@@ -23905,7 +23415,7 @@ pub struct VcsDiffQuery {
     /// Wire param: `context` (query).
     pub context: Option<String>,
     /// Wire param: `location` (query).
-    pub location: Option<VcsDiffQueryLocation>,
+    pub location: Option<QueryLocation>,
     /// Wire param: `mode` (query).
     pub mode: VcsMode,
     /// Wire param: `untracked` (query).
@@ -23923,32 +23433,18 @@ pub struct VcsDiffResponse {
     pub data: Vec<FileDiffInfo>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct VcsInitQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct VcsInitQuery {
     /// Wire param: `location` (query).
-    pub location: Option<VcsInitQueryLocation>,
+    pub location: Option<QueryLocation>,
     /// Wire param: `provider` (query).
     pub provider: Option<String>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct VcsStatusQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct VcsStatusQuery {
     /// Wire param: `location` (query).
-    pub location: Option<VcsStatusQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `vcs.status`.
@@ -23962,17 +23458,10 @@ pub struct VcsStatusResponse {
     pub data: Vec<VcsFileStatus>,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct WebsearchQueryQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct WebsearchQueryQuery {
     /// Wire param: `location` (query).
-    pub location: Option<WebsearchQueryQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Request body for `websearch.query`.
@@ -23997,17 +23486,10 @@ pub struct WebsearchQueryResponse {
     pub data: WebSearchResponseEncoded,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct WebsearchProvidersQueryLocation {
-    /// Absolute path of the directory.
-    #[serde(default, rename = "directory", skip_serializing_if = "Option::is_none")]
-    pub directory: Option<String>,
-}
-
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct WebsearchProvidersQuery {
     /// Wire param: `location` (query).
-    pub location: Option<WebsearchProvidersQueryLocation>,
+    pub location: Option<QueryLocation>,
 }
 
 /// Response envelope for `websearch.providers`.
