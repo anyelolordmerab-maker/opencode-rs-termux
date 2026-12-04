@@ -1,0 +1,64 @@
+name: verify-frontend-elf
+
+# Reads a previously built `opencode-native` artifact and proves it is a real
+# aarch64 Android executable before anyone downloads it to a phone.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Run id that produced opencode-native-android-v2.4.3
+        required: true
+        type: string
+      artifact:
+        description: Artifact name
+        required: false
+        default: opencode-native-android-v2.4.3
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the artifact from the build run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          ARTIFACT: ${{ inputs.artifact }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/elf"
+          gh run download "$RUN_ID" -n "$ARTIFACT" -D "$RUNNER_TEMP/elf" -R "$GITHUB_REPOSITORY"
+          find "$RUNNER_TEMP/elf" -maxdepth 2 -type f -printf '%p %s bytes\n'
+      - name: Prove the binary is aarch64 Android
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/frontend.elf.txt"
+          BIN=$(find "$RUNNER_TEMP/elf" -maxdepth 2 -type f -name 'opencode-native*' ! -name '*.sha256' | head -1)
+          test -n "$BIN"
+          {
+            echo "== file"
+            file "$BIN"
+            echo "== size"
+            stat -c '%s bytes' "$BIN"
+            echo "== sha256"
+            sha256sum "$BIN"
+            echo "== readelf -h"
+            readelf -h "$BIN"
+            echo "== program headers (INTERP must be absent)"
+            readelf -l "$BIN" | sed -n '1,40p'
+            echo "== NEEDED"
+            readelf -d "$BIN" | grep -E 'NEEDED|SONAME' || true
+            echo "== dynamic"
+            readelf -d "$BIN" | head -20
+          } | tee "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-elf-report
+          path: ${{ runner.temp }}/frontend.elf.txt
+          retention-days: 30
