@@ -131,7 +131,8 @@ optional = true
 default-features = false
 
 [dependencies.tree-sitter]
-version = "0.27"
+# 2.4.3 server pins 0.25; only one crate may own links = "tree-sitter".
+version = "0.25"
 optional = true
 
 [dependencies.tree-sitter-javascript]
