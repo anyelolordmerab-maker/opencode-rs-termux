@@ -23,7 +23,6 @@ pub fn routes() -> axum::Router<SharedState> {
         .route("/api/plugin", axum::routing::get(plugin_list))
         .route("/api/plugin/gui", axum::routing::get(plugin_gui))
         .route("/api/plugin/check", axum::routing::post(plugin_check))
-        .route("/api/plugin/install", axum::routing::post(plugin_install))
         .route("/api/plugin/update", axum::routing::post(plugin_update))
         // rpc
         .route("/api/rpc/:rpcID/:method", axum::routing::post(rpc_call))
@@ -176,57 +175,6 @@ async fn plugin_list(
     let data: Vec<Value> =
         plugins.iter().map(|info| serde_json::to_value(info).unwrap_or(Value::Null)).collect();
     Ok(json_location_data(&location.as_path().to_string_lossy(), Value::Array(data)))
-}
-
-/// `POST /api/plugin/install` — 2.4.3 rejects anything that is not an npm spec.
-async fn plugin_install(
-    State(state): State<SharedState>,
-    uri: Uri,
-    headers: HeaderMap,
-    axum::Json(body): axum::Json<Value>,
-) -> Result<Response, ApiError> {
-    let location = resolve_location(&state, uri.query().unwrap_or_default(), &headers)?;
-    let _services = services(&state, &location).await?;
-    let package = body["package"].as_str().unwrap_or_default().trim();
-    if package.is_empty() {
-        return Err(crate::errors::invalid_request_message_field(
-            "Plugin package is required".to_owned(),
-            "package",
-        ));
-    }
-    if !is_npm_spec(package) {
-        return Err(crate::errors::invalid_request_message_field(
-            format!("Invalid plugin package: {package}"),
-            "package",
-        ));
-    }
-    Err(crate::errors::service_unavailable(
-        "plugin installation is not configured in this build",
-    ))
-}
-
-/// `name`, `name@range`, `@scope/name` and `@scope/name@range`.
-fn is_npm_spec(package: &str) -> bool {
-    let (scope, rest) = match package.strip_prefix('@') {
-        Some(rest) => match rest.split_once('/') {
-            Some((scope, rest)) if !scope.is_empty() => (Some(scope), rest),
-            _ => return false,
-        },
-        None => (None, package),
-    };
-    let name = rest.split_once('@').map_or(rest, |(name, _)| name);
-    !name.is_empty()
-        && name.len() <= 214
-        && !name.starts_with('.')
-        && name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
-        && scope.is_none_or(|scope| {
-            !scope.is_empty()
-                && scope
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
-        })
 }
 
 async fn plugin_check(
@@ -444,6 +392,7 @@ fn append_global_plugin(target: &str) -> Result<(), String> {
 /// The `plugin add` target guard (the CLI's `add`): directive-ish specs
 /// (`*`, `name.*`, `-flag`, the reserved `opencode.*` namespace) are not
 /// installable package targets.
+#[allow(dead_code)] // 2.4.3 removed the install endpoint this serves.
 fn installable_target(target: &str) -> bool {
     !(target.starts_with('-')
         || target == "*"
@@ -451,6 +400,7 @@ fn installable_target(target: &str) -> bool {
         || target.starts_with("opencode."))
 }
 
+#[allow(dead_code)] // 2.4.3 removed this endpoint; the handler stays for its unit tests.
 async fn plugin_install(
     State(state): State<SharedState>,
     uri: Uri,
