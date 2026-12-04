@@ -56,8 +56,9 @@ jobs:
       - name: Vendor patched opentui-sys and header
         run: |
           set -euo pipefail
-          rm -rf vendor/opentui-sys
+          rm -rf vendor/opentui-sys vendor/opentui-crate
           cp -r recipes/opentui-sys vendor/opentui-sys
+          cp -r recipes/opentui-crate vendor/opentui-crate
           curl -fsSL -o opentui-lib/opentui.h \
             "https://raw.githubusercontent.com/anomalyco/opentui/v0.9.9/packages/native/include/opentui.h"
           cp opentui-lib/libopentui.android-arm64.a opentui-lib/libopentui.a
@@ -70,11 +71,11 @@ jobs:
           if "opentui-sys = { path" not in text:
               text = text.replace(
                   "[patch.crates-io]\n",
-                  '[patch.crates-io]\nopentui-sys = { path = "../../../opentui-sys" }\n',
+                  '[patch.crates-io]\nopentui-sys = { path = "../../../opentui-sys" }\nopentui = { path = "../../../opentui-crate" }\n',
                   1,
               )
               manifest.write_text(text)
-          print("opentui-sys patch:", "opentui-sys = { path" in manifest.read_text())
+          print("opentui patches:", "opentui-sys = { path" in manifest.read_text())
           PY
           tail -4 Cargo.toml
 
