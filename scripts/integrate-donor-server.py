@@ -191,9 +191,9 @@ def patch_cargo(cli: Path, donor: Path) -> None:
     marker = "[patch.crates-io]\n"
     if marker not in root_text:
         die(f"{root}: missing [patch.crates-io]")
+    # Only patches the server graph actually needs: oc-cli's ACP patch would
+    # redirect cli-rs's own agent-client-protocol dependency.
     additions = {
-        "agent-client-protocol": "third_party/agent-client-protocol",
-        "agent-client-protocol-schema": "third_party/agent-client-protocol-schema",
         "tree-sitter-toml": "third_party/tree-sitter-toml",
         "termios": "termios-android",
     }
