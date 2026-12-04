@@ -131,6 +131,18 @@ def check_overlays() -> None:
                 rel = overlay.relative_to(ROOT / "overlays")
                 if not (Path(temp) / rel).exists():
                     fail(f"overlay sin destino: {rel}")
+        rustfmt = subprocess.run(["sh", "-c", "command -v rustfmt"], capture_output=True, text=True)
+        if rustfmt.returncode == 0:
+            for overlay in sorted((ROOT / "overlays").rglob("*.rs")):
+                rel = overlay.relative_to(ROOT / "overlays")
+                parsed = subprocess.run(
+                    ["rustfmt", "--edition", "2021", "--emit", "stdout", str(Path(temp) / rel)],
+                    capture_output=True,
+                    text=True,
+                )
+                if parsed.returncode != 0:
+                    detail = (parsed.stderr or parsed.stdout).strip().splitlines()
+                    fail(f"{rel}: rustfmt no puede parsear: {detail[0] if detail else 'fallo'}")
         mod = (Path(temp) / "crates/oc-server/src/handlers/mod.rs").read_text()
         if "pub mod space;" not in mod:
             fail("space no esta cableado en handlers/mod.rs")
@@ -167,6 +179,54 @@ def check_android_landmines() -> None:
             fail(f"{file}: Verifier::new sin cfg(not(android))")
 
 
+def check_overlay_sources() -> None:
+    """Catch the mistakes that keep costing a full CI build."""
+    fn_re = re.compile(r"^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+([A-Za-z0-9_]+)", re.M)
+    route_re = re.compile(r'\.route\(\s*"([^"]+)"\s*,\s*([a-z]+)\s*\(')
+    for file in sorted((ROOT / "overlays").rglob("*.rs")):
+        text = file.read_text(errors="replace")
+        rel = file.relative_to(ROOT)
+        seen: dict[str, int] = {}
+        for name in fn_re.findall(text):
+            seen[name] = seen.get(name, 0) + 1
+        for name, count in seen.items():
+            if count > 1:
+                fail(f"{rel}: funcion duplicada '{name}' ({count})")
+        routes: dict[tuple[str, str], int] = {}
+        for route, method in route_re.findall(text):
+            key = (route, method)
+            routes[key] = routes.get(key, 0) + 1
+        for (route, method), count in routes.items():
+            if count > 1:
+                fail(f"{rel}: ruta duplicada {method.upper()} '{route}' ({count})")
+        # Hasher::write_str is still unstable; only Hasher users hit it.
+        if "build_hasher" in text and re.search(r"\.write_str\(", text):
+            fail(f"{rel}: Hasher::write_str es inestable; usa write(bytes)")
+        # SqliteProjectStore::new takes Database, but engine.db is Arc<Database>.
+        for match in re.finditer(r"SqliteProjectStore::new\(([^)]*)\)", text):
+            arg = match.group(1).replace(" ", "")
+            if ".db.clone()" in arg and "(*" not in arg:
+                fail(f"{rel}: SqliteProjectStore::new necesita (*engine.db).clone()")
+        if re.search(r'#\[cfg\(target_os = "linux"\)\]', text) and "ptsname_r" in text:
+            fail(f"{rel}: ptsname_r tambien existe en Android; usa any(linux, android)")
+
+
+def check_workflow_artifacts() -> None:
+    """An absolute upload path moves the whole artifact under / and breaks the
+    downloader, which is exactly what hid the built ELF."""
+    for path in sorted((ROOT / ".github/workflows").glob("*.yml")):
+        text = path.read_text()
+        for match in re.finditer(r"^\s+path:\s*\|\n((?:\s+.*\n)+)", text, re.M):
+            block = match.group(1)
+            for line in block.splitlines():
+                item = line.strip()
+                if item.startswith("/"):
+                    fail(f"{path.name}: upload-artifact con ruta absoluta: {item}")
+        if "gh run download" in text or "gh api" in text:
+            if "actions: read" not in text:
+                fail(f"{path.name}: usa la API de Actions sin 'actions: read'")
+
+
 def check_contract() -> None:
     contract = json.loads((ROOT / "contracts/2.4.3.json").read_text())
     count = contract.get("count")
@@ -186,6 +246,8 @@ def main() -> int:
     check_scripts()
     check_overlays()
     check_android_landmines()
+    check_overlay_sources()
+    check_workflow_artifacts()
     check_contract()
 
     if problems:

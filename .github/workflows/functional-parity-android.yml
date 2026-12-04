@@ -166,6 +166,12 @@ jobs:
           kill "$(cat /tmp/rust.pid)" 2>/dev/null || true
           kill "$(cat /tmp/oracle.pid)" 2>/dev/null || true
 
+      - name: Collect server logs
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          find /tmp -maxdepth 1 -name '*-android-server.log' -exec cp {} artifacts/ \;
+
       - name: Upload parity report
         if: always()
         uses: actions/upload-artifact@v4
@@ -174,6 +180,5 @@ jobs:
           path: |
             reports/translation/${{ inputs.version }}
             dist/*.sha256
-            /tmp/rust-android-server.log
-            /tmp/oracle-server.log
+            artifacts/*-android-server.log
           if-no-files-found: warn

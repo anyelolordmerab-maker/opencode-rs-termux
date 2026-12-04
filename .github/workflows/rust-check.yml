@@ -53,15 +53,19 @@ jobs:
           set -e
           python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/check-host.json || true
           exit $RC
+      - name: Collect check-host logs
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          find /tmp -maxdepth 1 -name 'check-host.*' -exec cp {} artifacts/ \;
+
       - name: Upload host diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: check-host
           path: |
-            /tmp/check-host.json
-            /tmp/check-host.summary
-            /tmp/check-host.err
+            artifacts/check-host.*
           if-no-files-found: warn
 
   android:
@@ -93,15 +97,19 @@ jobs:
           set -e
           python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/check-android.json || true
           exit $RC
+      - name: Collect check-android logs
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          find /tmp -maxdepth 1 -name 'check-android.*' -exec cp {} artifacts/ \;
+
       - name: Upload Android diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: check-android
           path: |
-            /tmp/check-android.json
-            /tmp/check-android.summary
-            /tmp/check-android.err
+            artifacts/check-android.*
           if-no-files-found: warn
 
   clippy:
@@ -129,14 +137,19 @@ jobs:
           set -e
           python3 "$GITHUB_WORKSPACE/scripts/summarize-cargo.py" /tmp/clippy.json || true
           exit $RC
+      - name: Collect clippy logs
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          find /tmp -maxdepth 1 -name 'clippy.*' -exec cp {} artifacts/ \;
+
       - name: Upload clippy report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: clippy-report
           path: |
-            /tmp/clippy.json
-            /tmp/clippy.summary
+            artifacts/clippy.*
           if-no-files-found: warn
 
   gate:
