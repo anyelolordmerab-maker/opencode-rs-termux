@@ -27,7 +27,10 @@ git -C "$OUT" sparse-checkout set --no-cone \
   /packages/cli-rs/ \
   /packages/process-daemon/ \
   /packages/protocol/ \
-  /packages/schema/
+  /packages/schema/ \
+  /packages/ui/ \
+  /packages/core/src/ \
+  /packages/opencode/
 git -C "$OUT" checkout
 git -C "$OUT" rev-parse HEAD
 
