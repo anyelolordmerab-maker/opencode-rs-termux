@@ -353,7 +353,7 @@ impl<'a> Run<'a> {
         let mut by_node: HashMap<usize, usize> = HashMap::new();
         let mut captures = self.cursor.captures(&compiled.highlights, tree.root_node(), bytes);
         while let Some((found, index)) = captures.next() {
-            let capture = found.captures()[*index];
+            let capture = found.captures[*index];
             let Some(name) = compiled.names[capture.index as usize] else { continue };
             let named = Capture { start: capture.node.start_byte(), end: capture.node.end_byte(), name };
             let entry = (named, depth, found.pattern_index);
@@ -382,7 +382,7 @@ impl<'a> Run<'a> {
             let property = |key: &str| properties.iter().find(|property| &*property.key == key);
             let mut language = property("injection.language").and_then(|property| property.value.as_deref());
             let mut nodes = Vec::new();
-            for capture in found.captures() {
+            for capture in found.captures {
                 if Some(capture.index) == injections.language {
                     language = capture.node.utf8_text(bytes).ok();
                 } else if Some(capture.index) == injections.content {

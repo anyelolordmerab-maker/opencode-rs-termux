@@ -227,6 +227,21 @@ def check_workflow_artifacts() -> None:
                 fail(f"{path.name}: usa la API de Actions sin 'actions: read'")
 
 
+def check_opentui_tree_sitter() -> None:
+    """opentui 0.9.9 targets tree-sitter 0.27; the 2.4.3 server pins 0.25,
+    where QueryMatch.captures is a field instead of a method."""
+    manifest = ROOT / "recipes/opentui-crate/Cargo.toml"
+    if not manifest.is_file():
+        return
+    text = manifest.read_text()
+    match = re.search(r"\[dependencies\.tree-sitter\]\s*\n(?:[^\[]*?)version\s*=\s*\"([^\"]+)\"", text)
+    if not match or not match.group(1).startswith("0.25"):
+        return
+    for file in sorted((ROOT / "recipes/opentui-crate/src").rglob("*.rs")):
+        if ".captures()" in file.read_text(errors="replace"):
+            fail(f"{file.relative_to(ROOT)}: tree-sitter 0.25 usa el campo .captures, no el metodo")
+
+
 def check_contract() -> None:
     contract = json.loads((ROOT / "contracts/2.4.3.json").read_text())
     count = contract.get("count")
@@ -248,6 +263,7 @@ def main() -> int:
     check_android_landmines()
     check_overlay_sources()
     check_workflow_artifacts()
+    check_opentui_tree_sitter()
     check_contract()
 
     if problems:
