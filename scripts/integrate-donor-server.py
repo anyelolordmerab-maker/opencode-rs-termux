@@ -50,7 +50,7 @@ pub fn run() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    ExitCode::from(runtime.block_on(serve(port, &hostname, service, stdio)))
+    ExitCode::from(runtime.block_on(serve(port, hostname, service, stdio)))
 }
 
 fn value(args: &[String], flag: &str) -> Option<String> {
@@ -279,6 +279,7 @@ def patch_serve(cli: Path) -> None:
 """
     start = text.index("pub fn run(")
     text = text[:start] + replacement
+    text = text.replace("use opencode_service::delegate;\n", "", 1)
     serve.write_text(text)
 
 
