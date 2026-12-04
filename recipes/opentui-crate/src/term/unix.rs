@@ -2,8 +2,10 @@
 //! the event loop waits in.
 
 use super::{CapturePipe, Ready, Signal};
-#[cfg(any(target_os = "linux", target_os = "android"))]
+#[cfg(target_os = "linux")]
 use libc::__errno_location as errno_location;
+#[cfg(target_os = "android")]
+use libc::__errno as errno_location;
 #[cfg(target_os = "macos")]
 use libc::__error as errno_location;
 use std::io;
