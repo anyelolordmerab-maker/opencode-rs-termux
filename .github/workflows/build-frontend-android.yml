@@ -79,6 +79,17 @@ jobs:
           PY
           tail -4 Cargo.toml
 
+      - name: Embed the Rust donor server
+        run: |
+          set -euo pipefail
+          chmod +x scripts/fetch-eternal130.sh scripts/verify-patches.sh scripts/patch-donor-android.sh
+          scripts/fetch-eternal130.sh vendor/eternal130
+          DONOR_DIR=vendor/eternal130 scripts/verify-patches.sh
+          scripts/patch-donor-android.sh vendor/eternal130
+          python3 scripts/integrate-donor-server.py vendor/cli-rs/packages/cli-rs vendor/eternal130
+          grep -q 'oc-server' vendor/cli-rs/packages/cli-rs/crates/cli/Cargo.toml
+          grep -q 'mod internal_server;' vendor/cli-rs/packages/cli-rs/crates/cli/src/main.rs
+
       - name: Verify cli-rs layout (fail fast)
         run: |
           set -euo pipefail
@@ -112,12 +123,18 @@ jobs:
           } >> "$GITHUB_ENV"
           ls -lh opentui-lib
 
+      - name: Shim libpthread for crates that still ask for it
+        run: |
+          set -euo pipefail
+          mkdir -p android-libs
+          printf 'INPUT(-lc)\n' > android-libs/libpthread.so
+
       - name: Build opencode-native for bionic
         env:
           # The `cc` crate links Android C++ as libc++_shared.so by default; a
           # single-file binary has to carry the runtime, so pick the archive.
           CXXSTDLIB: c++_static
-          RUSTFLAGS: -C link-arg=-lc++abi
+          RUSTFLAGS: -C link-arg=-lc++abi -C link-arg=-L${{ github.workspace }}/android-libs
         run: |
           set -euo pipefail
           cd vendor/cli-rs/packages/cli-rs
