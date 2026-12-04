@@ -166,7 +166,13 @@ fn main() {
         } else if target.ends_with("-gnu") || target.ends_with("-android") {
             // The Linux archive carries Zig's libc++ and libc++abi. musl's libc includes these three; asking for them
             // there would find the build machine's glibc archives.
-            for name in ["m", "dl", "pthread"] {
+            // bionic folds pthread into libc and has no libpthread stub, so asking for it fails the link.
+            let names: &[&str] = if target.ends_with("-android") {
+                &["m", "dl"]
+            } else {
+                &["m", "dl", "pthread"]
+            };
+            for name in names {
                 println!("cargo:rustc-link-lib={name}");
             }
             if target.ends_with("-android") {

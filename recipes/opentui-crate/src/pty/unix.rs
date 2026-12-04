@@ -270,7 +270,7 @@ fn open_pty(cols: u16, rows: u16) -> io::Result<(OwnedFd, OwnedFd)> {
 /// The device path of the terminal a pseudo-terminal master controls, as a C string.
 fn slave_path(master: RawFd) -> io::Result<[libc::c_char; 128]> {
     let mut name = [0 as libc::c_char; 128];
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "android"))]
     match unsafe { libc::ptsname_r(master, name.as_mut_ptr(), name.len()) } {
         0 => {}
         error => return Err(io::Error::from_raw_os_error(error)),
