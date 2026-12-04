@@ -137,10 +137,15 @@ jobs:
           file "$BIN"
           readelf -h "$BIN" | grep -E 'Class|Machine|Type'
           readelf -l "$BIN" | grep -i interpreter || true
-          STRIP="$(dirname "$(command -v aarch64-linux-android24-clang)")/llvm-strip"
+          # `clang` is exposed through CC, not PATH, so derive the toolchain bin from it.
+          STRIP="$(dirname "${CC:-/usr/bin/cc}")/llvm-strip"
+          if [ ! -x "$STRIP" ]; then
+            STRIP="$(find "${NDK:-/usr/local/lib/android/sdk/ndk}" -type f -name llvm-strip | head -1)"
+          fi
           test -x "$STRIP"
           "$STRIP" --strip-all "$BIN"
           ls -lh "$BIN"
+          readelf -d "$BIN" | grep NEEDED || true
           sha256sum "$BIN" | tee "$BIN.sha256"
           cp /tmp/frontend.log frontend.log
 
