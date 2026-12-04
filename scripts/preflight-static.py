@@ -242,6 +242,29 @@ def check_opentui_tree_sitter() -> None:
             fail(f"{file.relative_to(ROOT)}: tree-sitter 0.25 usa el campo .captures, no el metodo")
 
 
+def check_routes_contract() -> None:
+    """The dispatch gate must cover every 2.4.3 operation, and its OpenAPI
+    digest must be the frozen document's."""
+    table = ROOT / "overlays/crates/oc-server/src/routes.gen.rs"
+    contract = ROOT / "contracts/2.4.3.json"
+    spec = ROOT / "overlays/tools/openapi-gen/openapi.json"
+    if not (table.is_file() and contract.is_file()):
+        return
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/verify-routes-2.4.3.py"), str(table), str(contract)],
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        fail(result.stdout.strip() or "routes.gen.rs no cubre el contrato 2.4.3")
+    if spec.is_file():
+        import hashlib
+
+        digest = hashlib.sha256(spec.read_bytes()).hexdigest()
+        if digest not in table.read_text():
+            fail("routes.gen.rs: OPENAPI_SHA256 no coincide con el OpenAPI 2.4.3")
+
+
 def check_contract() -> None:
     contract = json.loads((ROOT / "contracts/2.4.3.json").read_text())
     count = contract.get("count")
@@ -264,6 +287,7 @@ def main() -> int:
     check_overlay_sources()
     check_workflow_artifacts()
     check_opentui_tree_sitter()
+    check_routes_contract()
     check_contract()
 
     if problems:
