@@ -61,6 +61,7 @@ jobs:
       - name: Vendor patched opentui-sys and header
         run: |
           set -euo pipefail
+          mkdir -p vendor
           rm -rf vendor/opentui-sys vendor/opentui-crate
           cp -r recipes/opentui-sys vendor/opentui-sys
           cp -r recipes/opentui-crate vendor/opentui-crate
