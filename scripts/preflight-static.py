@@ -263,6 +263,13 @@ def check_routes_contract() -> None:
         digest = hashlib.sha256(spec.read_bytes()).hexdigest()
         if digest not in table.read_text():
             fail("routes.gen.rs: OPENAPI_SHA256 no coincide con el OpenAPI 2.4.3")
+        methods = ROOT / "overlays/crates/oc-client/src/methods.gen.rs"
+        if methods.is_file():
+            text = methods.read_text()
+            if "location[directory]" not in text:
+                fail("methods.gen.rs: falta la codificación deepObject location[directory]")
+            if '("location".to_owned(), v.clone())' in text:
+                fail("methods.gen.rs: location vuelve a serializarse como String")
 
 
 def check_contract() -> None:
