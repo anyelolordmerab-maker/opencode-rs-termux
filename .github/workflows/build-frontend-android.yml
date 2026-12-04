@@ -134,6 +134,7 @@ jobs:
           readelf -l "$BIN" | grep -i interpreter || true
           ls -lh "$BIN"
           sha256sum "$BIN" | tee "$BIN.sha256"
+          cp /tmp/frontend.log frontend.log
 
       - name: Upload frontend
         if: always()
@@ -143,5 +144,5 @@ jobs:
           path: |
             vendor/cli-rs/packages/cli-rs/target/aarch64-linux-android/release/opencode-native
             vendor/cli-rs/packages/cli-rs/target/aarch64-linux-android/release/opencode-native.sha256
-            /tmp/frontend.log
+            frontend.log
           if-no-files-found: warn
