@@ -113,6 +113,11 @@ jobs:
           ls -lh opentui-lib
 
       - name: Build opencode-native for bionic
+        env:
+          # The `cc` crate links Android C++ as libc++_shared.so by default; a
+          # single-file binary has to carry the runtime, so pick the archive.
+          CXXSTDLIB: c++_static
+          RUSTFLAGS: -C link-arg=-lc++abi
         run: |
           set -euo pipefail
           cd vendor/cli-rs/packages/cli-rs
@@ -132,6 +137,9 @@ jobs:
           file "$BIN"
           readelf -h "$BIN" | grep -E 'Class|Machine|Type'
           readelf -l "$BIN" | grep -i interpreter || true
+          STRIP="$(dirname "$(command -v aarch64-linux-android24-clang)")/llvm-strip"
+          test -x "$STRIP"
+          "$STRIP" --strip-all "$BIN"
           ls -lh "$BIN"
           sha256sum "$BIN" | tee "$BIN.sha256"
           cp /tmp/frontend.log frontend.log
