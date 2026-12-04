@@ -1,0 +1,100 @@
+name: regen-openapi-2.4.3
+
+# Regenerates the donor's static route table, request validation and client
+# types from the frozen 2.4.3 OpenAPI. The table is the dispatch gate: a path
+# missing from it answers 404 before the handler runs, which is why the donor
+# served only 142 of the 195 operations.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  regen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the donor outside the repo
+        run: |
+          set -euo pipefail
+          chmod +x scripts/fetch-eternal130.sh
+          scripts/fetch-eternal130.sh "$RUNNER_TEMP/eternal130"
+          rm -rf "$RUNNER_TEMP/eternal130/.git"
+
+      - name: Apply overlays, including the 2.4.3 OpenAPI
+        run: |
+          set -euo pipefail
+          chmod +x scripts/apply-overlays.sh
+          scripts/apply-overlays.sh "$RUNNER_TEMP/eternal130"
+          test -f "$RUNNER_TEMP/eternal130/tools/openapi-gen/openapi.json"
+          grep -q 'version = "2.4.3"' "$RUNNER_TEMP/eternal130/Cargo.toml"
+
+      - name: Install the donor toolchain with rustfmt
+        run: |
+          set -euo pipefail
+          TC="$(sed -n 's/^channel = "\(.*\)"/\1/p' "$RUNNER_TEMP/eternal130/rust-toolchain.toml")"
+          test -n "$TC"
+          rustup toolchain install "$TC" --profile minimal --component rustfmt
+          echo "RUSTUP_TOOLCHAIN=$TC" >> "$GITHUB_ENV"
+
+      - name: Generate routes, validation, types and methods
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/eternal130"
+          cargo run -p openapi-gen
+          rustfmt --edition 2021 \
+            crates/oc-server/src/routes.gen.rs \
+            crates/oc-server/src/validation.gen.rs \
+            crates/oc-client/src/types.gen.rs \
+            crates/oc-client/src/methods.gen.rs
+          for file in \
+            crates/oc-server/src/routes.gen.rs \
+            crates/oc-server/src/validation.gen.rs \
+            crates/oc-client/src/types.gen.rs \
+            crates/oc-client/src/methods.gen.rs; do
+            mkdir -p "$GITHUB_WORKSPACE/overlays/$(dirname "$file")"
+            cp "$file" "$GITHUB_WORKSPACE/overlays/$file"
+          done
+          grep -E 'OPENAPI_SHA256|OPERATION_COUNT' "$GITHUB_WORKSPACE/overlays/crates/oc-server/src/routes.gen.rs" | head -2
+
+      - name: Verify the table covers all 195 operations
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-routes-2.4.3.py \
+            overlays/crates/oc-server/src/routes.gen.rs contracts/2.4.3.json
+
+      - name: Upload the generated files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-2.4.3-generated
+          path: |
+            overlays/crates/oc-server/src/routes.gen.rs
+            overlays/crates/oc-server/src/validation.gen.rs
+            overlays/crates/oc-client/src/types.gen.rs
+            overlays/crates/oc-client/src/methods.gen.rs
+          if-no-files-found: warn
+
+      - name: Commit the regenerated files
+        run: |
+          set -euo pipefail
+          git config user.name "opencode-bot"
+          git config user.email "opencode-bot@users.noreply.github.com"
+          git add \
+            overlays/crates/oc-server/src/routes.gen.rs \
+            overlays/crates/oc-server/src/validation.gen.rs \
+            overlays/crates/oc-client/src/types.gen.rs \
+            overlays/crates/oc-client/src/methods.gen.rs
+          if git diff --cached --quiet; then
+            echo "already current"
+          else
+            git commit -m "openapi: regenerate the 2.4.3 routes, validation and client types"
+            git push
+          fi
