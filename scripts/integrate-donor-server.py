@@ -223,6 +223,9 @@ def patch_cargo(cli: Path, donor: Path) -> None:
     # redirect cli-rs's own agent-client-protocol dependency.
     additions = {
         "tree-sitter-toml": "third_party/tree-sitter-toml",
+        # patch-donor-android.sh copies the bionic fork here; crates.io
+        # termios uses `os::target` and does not compile for Android.
+        "termios": "termios-android",
     }
     insert = ""
     for name, path in additions.items():
