@@ -113,8 +113,8 @@ async fn serve(port: u16, hostname: &str, service: bool, stdio: bool) -> u8 {
 /// real pid so a probe can tell a live server from a stale entry.
 fn register(url: &str, password: Option<&str>) -> std::io::Result<()> {
     let paths = opencode_local::paths::Paths::from_env()?;
-    let channel = opencode_local::channel::from_env();
-    let files = opencode_local::registration::Files::new(&paths, &channel);
+    let channels = opencode_local::channel::Channels::from_env();
+    let files = opencode_local::registration::Files::new(&paths, &channels.channel);
     std::fs::create_dir_all(&paths.state)?;
     let body = serde_json::json!({
         "version": VERSION,
@@ -129,9 +129,8 @@ fn register(url: &str, password: Option<&str>) -> std::io::Result<()> {
         use std::os::unix::fs::OpenOptionsExt as _;
         options.mode(0o600);
     }
-    options
-        .open(&files.file)?
-        .write_all(serde_json::to_string(&body)?.as_bytes())
+    let encoded = serde_json::to_string(&body).map_err(std::io::Error::other)?;
+    options.open(&files.file)?.write_all(encoded.as_bytes())
 }
 
 async fn wait_for_shutdown(stdio: bool) {
