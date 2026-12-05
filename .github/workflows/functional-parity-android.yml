@@ -152,6 +152,14 @@ jobs:
             ${{ inputs.mutating && '--mutating' || '' }} \
             --out reports/translation/${{ inputs.version }}/parity-http-android.json
 
+      - name: Differential SSE parity
+        if: always()
+        run: |
+          python3 scripts/parity-sse.py \
+            --rust http://127.0.0.1:4098 \
+            --oracle http://127.0.0.1:4099 \
+            --out reports/translation/${{ inputs.version }}/parity-sse-android.json
+
       - name: Render parity matrix
         if: always()
         run: |

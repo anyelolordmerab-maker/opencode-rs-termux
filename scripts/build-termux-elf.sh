@@ -63,7 +63,7 @@ export RUSTFLAGS="-C link-arg=-L$ROOT/android-libs"
 
 echo "== build"
 cargo build --manifest-path "$ROOT/vendor/eternal130/Cargo.toml" \
-  --release -p oc-cli --bin opencode-rust --target aarch64-linux-android
+  --release -p oc-server --bin opencode-rust --target aarch64-linux-android
 
 BIN="$ROOT/vendor/eternal130/target/aarch64-linux-android/release/opencode-rust"
 test -x "$BIN"
