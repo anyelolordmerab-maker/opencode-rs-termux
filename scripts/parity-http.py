@@ -64,10 +64,12 @@ KNOWN_DEVIATIONS: dict[str, str] = {}
 
 # Streaming endpoints never terminate, so the shape comparison would hang.
 SKIP_CONTRACT = {
+    # streaming endpoints never terminate
     "/api/event",
     "/api/global/event",
     "/api/session/:sessionID/event",
     "/api/pty/:ptyID/connect",
+    "/api/experimental/persistent-pty/:ptyID/connect",
 }
 
 
@@ -110,8 +112,13 @@ def decode(raw: str):
         return raw
 
 
+def canonical(route: str) -> str:
+    """The contract mixes `{name}` and `:name`; compare normalized."""
+    return re.sub(r"\{([^}]+)\}", r":\1", route)
+
+
 def contract_cases(path: str, mutating: bool) -> list[tuple[str, str]]:
-    """Every GET endpoint in the frozen contract, with params filled in."""
+    """Every endpoint in the frozen contract, with params filled in."""
     data = json.loads(Path(path).read_text())
     out: list[tuple[str, str]] = []
     for endpoint in data.get("endpoints", []):
@@ -121,6 +128,7 @@ def contract_cases(path: str, mutating: bool) -> list[tuple[str, str]]:
             continue
         if method != "GET" and not mutating:
             continue
+        route = canonical(route)
         if route in SKIP_CONTRACT:
             continue
         filled = re.sub(r"[:{][^/{}:]+[}]?", "missing", route)
@@ -165,9 +173,13 @@ def main() -> int:
         swept = contract_cases(args.contract, args.mutating)
         # A silent filter here is how 23 cases once passed as a full sweep.
         # SKIP_CONTRACT is explicit; nothing else may be dropped.
-        expected = contract_total - len(SKIP_CONTRACT)
-        if args.mutating and len(swept) != expected:
-            print(f"contract sweep incomplete: {len(swept)}/{expected}")
+        covered = len(swept) + len({
+            canonical(e["path"])
+            for e in contract["endpoints"]
+            if canonical(e["path"]) in SKIP_CONTRACT
+        })
+        if args.mutating and covered != contract_total:
+            print(f"contract sweep incomplete: {covered}/{contract_total}")
             return 2
         for method, route in swept:
             body = None if method == "GET" else {}
