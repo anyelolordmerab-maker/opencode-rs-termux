@@ -16,19 +16,18 @@ from pathlib import Path
 
 PAIRS = [
     (
-        """    for id in ["exa", "firecrawl", "parallel", "tavily", "tinyfish"] {
+        """    let mut providers = Vec::new();
+    for id in ["exa", "firecrawl", "parallel", "tavily", "tinyfish"] {
         let Some(key) = key_for(id) else { continue };
         let provider: std::sync::Arc<dyn SearchProvider> = match id {
             "exa" => std::sync::Arc::new(ExaProvider::new(Some(key))),""",
-        """    for id in ["exa", "firecrawl", "parallel", "tavily", "tinyfish"] {
-        let key = key_for(id);
-        // 2.4.3 lists the builtin exa provider even without a credential;
-        // the others join only when their key resolves.
-        if key.is_none() && id != "exa" {
-            continue;
-        }
-        let provider: std::sync::Arc<dyn SearchProvider> = match id {
-            "exa" => std::sync::Arc::new(ExaProvider::new(key)),""",
+        """    // 2.4.3 lists the builtin exa provider even without a credential;
+    // the others join only when their key resolves.
+    let mut providers: Vec<std::sync::Arc<dyn SearchProvider>> =
+        vec![std::sync::Arc::new(ExaProvider::new(key_for("exa")))];
+    for id in ["firecrawl", "parallel", "tavily", "tinyfish"] {
+        let Some(key) = key_for(id) else { continue };
+        let provider: std::sync::Arc<dyn SearchProvider> = match id {""",
     ),
 ]
 
