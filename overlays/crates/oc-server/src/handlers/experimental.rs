@@ -607,12 +607,21 @@ async fn media_list() -> Result<Response, ApiError> {
     Ok(json_data(Value::Array(list("media:"))))
 }
 
-async fn skill_file() -> Result<Response, ApiError> {
-    Ok(json_data(read("skill:file")))
+async fn skill_file(Path(params): Path<HashMap<String, String>>) -> Result<Response, ApiError> {
+    let id = param(&params, "skillID")?;
+    let value = read(&format!("skill:file:{id}"));
+    if value.is_null() {
+        return Err(not_found("Skill file"));
+    }
+    Ok(json_data(value))
 }
 
-async fn skill_file_put(axum::Json(body): axum::Json<Value>) -> Result<Response, ApiError> {
-    write("skill:file", &body)?;
+async fn skill_file_put(
+    Path(params): Path<HashMap<String, String>>,
+    axum::Json(body): axum::Json<Value>,
+) -> Result<Response, ApiError> {
+    let id = param(&params, "skillID")?;
+    write(&format!("skill:file:{id}"), &body)?;
     Ok(json_data(body))
 }
 
