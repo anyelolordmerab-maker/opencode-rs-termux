@@ -58,18 +58,48 @@ fn location_object(schema: &Value) -> bool {
 }'''
 
 
+PARAMS_OLD = """            let pattern = param
+                .get("schema")
+                .and_then(|schema| schema.get("pattern"))
+                .and_then(Ordered::as_str)
+                .and_then(plain_prefix);"""
+
+PARAMS_NEW = """            // 2.4.3 path ids are $refs (Session.ID, Pty.ID, ...); resolve
+            // before looking for the startswith pattern.
+            let schema = param.get("schema");
+            let resolved = match schema.and_then(|value| value.get("$ref")).and_then(Ordered::as_str) {
+                Some(reference) => {
+                    let name = reference.rsplit('/').next().unwrap_or_default();
+                    root.get("components")
+                        .and_then(|components| components.get("schemas"))
+                        .and_then(|schemas| schemas.get(name))
+                }
+                None => schema,
+            };
+            let pattern = resolved
+                .and_then(|schema| schema.get("pattern"))
+                .and_then(Ordered::as_str)
+                .and_then(plain_prefix);"""
+
+
+def apply(target: Path, old: str, new: str, label: str) -> bool:
+    text = target.read_text()
+    if new in text:
+        print(f"openapi-gen: {label} already applied")
+        return False
+    if old not in text:
+        raise SystemExit(f"openapi-gen: {label} anchor not found in {target}")
+    target.write_text(text.replace(old, new, 1))
+    print(f"openapi-gen: {label} applied")
+    return True
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("usage: patch-openapi-gen-2.4.3.py <donor-root>")
-    target = Path(sys.argv[1]) / "tools/openapi-gen/src/tygen.rs"
-    text = target.read_text()
-    if NEW in text:
-        print("openapi-gen: location patch already applied")
-        return
-    if OLD not in text:
-        raise SystemExit(f"openapi-gen: is_query_location not found in {target}")
-    target.write_text(text.replace(OLD, NEW, 1))
-    print("openapi-gen: 2.4.3 location patch applied")
+    root = Path(sys.argv[1]) / "tools/openapi-gen/src"
+    apply(root / "tygen.rs", OLD, NEW, "location")
+    apply(root / "emit_validation.rs", PARAMS_OLD, PARAMS_NEW, "path params")
 
 
 if __name__ == "__main__":
