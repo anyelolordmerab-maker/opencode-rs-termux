@@ -42,6 +42,10 @@ def split_base(base: str) -> tuple[str, int]:
 
 
 def shape(value, key: str | None = None):
+    if key == "slug":
+        return "slug"
+    if key == "stream":
+        return "stream"
     if key and (key == "id" or key.endswith("ID") or key.endswith("Id")):
         return "id"
     if isinstance(value, dict):
