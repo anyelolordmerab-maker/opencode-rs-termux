@@ -96,6 +96,30 @@ async fn check_all(
         .await
 }
 
+/// Stage `<package>@<version>` under `<home>/.cache/opencode-rust/npm`
+/// (the layout `plugin add` writes and `resolve` scans).
+fn stage_generation(home: &Path, package: &str, version: &str, stamp: &str) {
+    let pkg = home
+        .join(".cache")
+        .join("opencode-rust")
+        .join("npm")
+        .join(format!("{package}@{version}"))
+        .join(stamp)
+        .join("node_modules")
+        .join(package);
+    std::fs::create_dir_all(&pkg).expect("generation dir");
+    std::fs::write(
+        pkg.join("package.json"),
+        json!({ "name": package, "version": version, "main": "plugin.js" }).to_string(),
+    )
+    .expect("manifest");
+    std::fs::write(
+        pkg.join("plugin.js"),
+        format!("export default {{ id: '{package}', async setup() {{}} }}"),
+    )
+    .expect("entry");
+}
+
 #[tokio::test]
 async fn plugin_check_flags_the_outdated_package() {
     let root = sandbox("outdated");
