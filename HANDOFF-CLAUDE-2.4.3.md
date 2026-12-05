@@ -14,10 +14,10 @@ Este documento es una entrega de trabajo, no un resumen. Contiene el estado real
 ## 0. Qué necesito de ti (TL;DR)
 
 1. **Desbloquear el build** del cliente generado: 231 errores `E0308` en `oc-client/src/methods.gen.rs` por el parámetro `location` (deepObject) de 2.4.3. Causa raíz y parche exacto en §5.
-2. **Resolver tree-sitter 0.27** sin romper el grafo: opentui 0.9.9 exige 0.27; el servidor (`oc-core`) usa 0.25; el `oc-tui` legado del donante arrastra `opentui-core` 0.25. Opciones y preguntas en §6.2.
+2. ~~**Resolver tree-sitter 0.27**~~ **HECHO**: `oc-core` a 0.27, TUI legado fuera del workspace, lock con una sola versión; `rust-check` verde. Detalle en §6.2.
 3. **Portar los subsistemas que faltan de verdad**, no solo rutas:
    - **Plugins JS sin Bun**: `oc-server/src/plugins.rs` sigue usando `oc_plugin_host` (spawn de Bun). El crate Boa `oc-js-plugin` existe pero **no está cableado**. §6.3.
-   - **Media/blob store** (`/api/experimental/media/:hash`) y esquema de BD 2.4.3 (`blob`, `blob_ref`). El donante tiene el snapshot 2.0.24. §6.4.
+   - ~~**Media/blob store**~~ **HECHO** y **esquema BD 2.4.3** portado (7 tablas). Lo pendiente son las **migraciones** para BD ya existentes. §6.4.
    - **Paridad real de SSE y PTY WebSocket** (existen, pero sin suite de conducta). §6.5.
 4. **Cerrar la paridad de las 195 operaciones** (hoy solo hay 23 casos curados) y **reconstruir el ELF final** con el servidor elevado. §6.6 y §6.7.
 5. **Empaquetar y publicar**: un solo ELF aarch64-bionic, `.tar.zst` + `.sha256`, smoke con qemu, `readelf` sin `libc++_shared.so`.
@@ -105,6 +105,14 @@ opencode-rs-termux-clone/
 | OpenTUI bionic | `libopentui.a` 39 MB, SHA `b31eca28…` (run `47216117648`) |
 | Preflight | exige rutas 195/195 + SHA del OpenAPI (`scripts/preflight-static.py`) |
 
+### 3.1 bis Estado verificado a 2026-12-05
+
+- **ELF integrado**: build `47567070421` + smoke qemu `47568587354` verdes; sin `libc++_shared`, `INTERP /system/bin/linker64`, `/api/info` 2.4.3. `OPENCODE_VERSION=2.4.3`.
+- **`rust-check`**: host + android + clippy + gate verdes (`47568388583`).
+- **Versión**: `--version` debe decir 2.4.3 con `OPENCODE_VERSION=2.4.3` (estaba `local`).
+- **Empaquetado**: `scripts/package-release.sh` → `.tar.zst` + `.sha256`.
+- **Plugin builtin** `opencode.tool.input.repair` listado; su núcleo de reparación está portado; la capa 2.4.3 (alias/nota) sigue pendiente (§6.3).
+
 ### 3.2 Roto ahora mismo
 
 | Fallo | Evidencia | Causa raíz |
@@ -115,6 +123,7 @@ opencode-rs-termux-clone/
 | `tree-sitter` 0.25 vs 0.27 | `opentui-crate/Cargo.toml` restaurado a 0.27; `oc-core` sigue en 0.25; `oc-tui` legado usa `opentui-core` 0.25 | `tree-sitter` declara `links`; no pueden convivir dos versiones |
 | Plugins sin Boa | `oc-server/src/plugins.rs` usa `oc_plugin_host` (Bun); `oc-js-plugin` no se importa | falta cablear el motor Boa y eliminar Bun |
 | Media/blob | `/api/experimental/media/:hash` sin handler; no hay tablas `blob`/`blob_ref` | subsistema `SessionBlob` de 2.4.3 no portado |
+| Esquema BD 2.4.3 | `contracts/schema-2.4.3-extra.sql` + `port-schema-2.4.3.py` | 7 tablas + `project.time_archived` añadidas a BDs nuevas; **falta migrar BDs existentes** |
 | Esquema BD 2.4.3 | `oc-core/src/database/bootstrap.rs` es snapshot 2.0.24 | faltan tablas/columnas de 2.4.3 (blob, automation, artifacts…) |
 | Paridad real | matriz con 23 casos curados, 7 SHAPE | no hay barrido de las 195 ops ni conducta SSE/WS/plugins |
 
