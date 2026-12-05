@@ -12,6 +12,8 @@
 # is the source of truth for every later translation run.
 set -euo pipefail
 
+case "${1:-}" in -h|--help) sed -n '1,20p' "$0"; exit 0 ;; esac
+
 VERSION="${1:?usage: $0 <version> [options]}"
 shift || true
 
