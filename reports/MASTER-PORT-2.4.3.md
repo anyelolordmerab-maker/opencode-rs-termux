@@ -321,3 +321,49 @@ SALIDA ESPERADA
 - `opencode` (TUI) arranca en Termux, crea sesión, habla con un proveedor y
   ejecuta herramientas.
 - Un solo ELF, sin Bun/Node, sin `.so`; tamaño y RAM medidos.
+
+---
+
+## 10. Estado 2026-12-04 (frente `opencode-native`)
+
+Hecho:
+
+- El frontend oficial (`packages/cli-rs`, 2.4.3) **compila y enlaza** para
+  `aarch64-linux-android` (run `47346483653`). Artefacto
+  `opencode-native-android-v2.4.3`.
+- Verificación sin descargar al teléfono (`verify-frontend-elf.yml`, run
+  `47348427834`): ELF aarch64 PIE, `INTERP /system/bin/linker64`, NEEDED
+  `libc.so`, `libm.so`, `libdl.so`. El enlace Android usa libc++ **estática**
+  (`CXXSTDLIB=c++_static` + `-lc++abi`); la verificación debe confirmar que no
+  queda `libc++_shared.so`. 445 MB con debug.
+- Correcciones de enlace: bionic no tiene `libpthread`; `ptsname_r` existe en
+  Android; el crate `cc` enlaza `libc++_shared` (se cambia a `c++_static` +
+  `-lc++abi` y se hace `llvm-strip`).
+- Sparse checkout del cli-rs ampliado a `packages/ui`, `packages/core/src` y
+  `packages/opencode` (la TUI embebe MP3 de `ui/src/assets/audio`).
+- Preflight estático ampliado: rutas/handlers duplicados, `Hasher::write_str`
+  inestable, `Arc<Database>` mal clonado, `ptsname_r`, rutas absolutas en
+  `upload-artifact` y parseo rustfmt de cada overlay en el árbol ensamblado.
+- Servidor: `/api/plugin/install` eliminado (2.4.3 responde 404), tickets
+  reales en `client-mcp/token`, `voice/models` desde el catálogo, solo modelos
+  `chat` en `/api/model`, y `GET /api/project` registra el proyecto descubierto
+  antes de listarlo. `cargo check` host+Android y clippy verdes.
+
+- Servidor elevado a 2.4.3: workspace `2.4.3`, tabla de rutas **195/195**
+  (OpenAPI `bc555d38…`), validación y tipos de cliente regenerados desde el
+  spec real. `location` se serializa como deepObject (`location[directory]`) y
+  las uniones de query 2.4.3 (`types`, `parentID`, `event.subscribe`) tienen
+  codificación explícita. `oc-client` compila con **0 errores** en
+  `cargo check` local (Termux, offline, `--lib`).
+- tree-sitter a **0.27** (opentui 0.9.9): `oc-core` sube a 0.27 y el TUI legado
+  (`oc-cli`, `oc-tui`, `oc-tui-core`, `oc-syntax`, `tools/parity`) sale del
+  workspace; el binario final usa `cli-rs`. El lock resuelve solo
+  `tree-sitter 0.27.2` y **cero** opentui.
+
+Pendiente inmediato:
+
+1. Confirmar el ELF sin `libc++_shared` en el siguiente build.
+2. Cablear el motor Boa (`oc-js-plugin`) y retirar el host Bun de plugins.
+3. Media/blob (`/api/experimental/media/:hash`) y esquema 2.4.3.
+4. Conducta SSE y PTY WebSocket; barrido de paridad de las 195 operaciones.
+5. Rebuild del ELF integrado y release.

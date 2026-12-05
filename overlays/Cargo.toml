@@ -7,17 +7,12 @@ members = [
     "crates/oc-theme",
     "crates/oc-ai",
     "crates/oc-core",
-    "crates/oc-syntax",
     "crates/oc-plugin-host",
     "crates/oc-js-plugin",
     "crates/oc-pty",
     "crates/oc-server",
     "crates/oc-client",
-    "crates/oc-tui",
-    "crates/oc-tui-core",
-    "crates/oc-cli",
     "tools/openapi-gen",
-    "tools/parity",
     "third_party/oc-uqr",
 ]
 
