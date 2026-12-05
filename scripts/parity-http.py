@@ -164,8 +164,10 @@ def main() -> int:
         contract_total = len(contract["endpoints"])
         swept = contract_cases(args.contract, args.mutating)
         # A silent filter here is how 23 cases once passed as a full sweep.
-        if args.mutating and len(swept) != contract_total:
-            print(f"contract sweep incomplete: {len(swept)}/{contract_total}")
+        # SKIP_CONTRACT is explicit; nothing else may be dropped.
+        expected = contract_total - len(SKIP_CONTRACT)
+        if args.mutating and len(swept) != expected:
+            print(f"contract sweep incomplete: {len(swept)}/{expected}")
             return 2
         for method, route in swept:
             body = None if method == "GET" else {}
