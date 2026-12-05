@@ -18,7 +18,7 @@ OLD = """    let files = super::attachment::materialize_files(input_files.as_der
         .map_err(|error| ApiError::invalid_request(error.to_string()))?;
 """
 
-NEW = OLD + """    super::experimental::store_media_files(&state, files.as_deref());
+NEW = OLD + """    super::experimental::store_media_files(&state, files.as_deref()).await;
 """
 
 

@@ -885,36 +885,42 @@ const MEDIA_TABLE: &str = "CREATE TABLE IF NOT EXISTS media_blob (\
      time_created INTEGER NOT NULL\
  );";
 
-fn media_table(conn: &rusqlite::Connection) {
-    let _ = conn.execute_batch(MEDIA_TABLE);
-}
-
 /// Persists prompt attachments as content-addressed blobs so
 /// `GET /api/experimental/media/{hash}` can serve them.
-pub(crate) fn store_media_files(
+pub(crate) async fn store_media_files(
     state: &SharedState,
     files: Option<&[oc_schema::prompt::FileAttachment]>,
 ) {
     let Some(files) = files else { return };
-    if files.is_empty() {
-        return;
-    }
-    let conn = state.engine.db.conn();
-    media_table(conn);
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_secs() as i64);
+    let mut items = Vec::new();
     for file in files {
         let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(file.data.as_bytes()) else {
             continue;
         };
         let hash = oc_util::hash::sha256_hex(&bytes);
-        let _ = conn.execute(
-            "INSERT OR IGNORE INTO media_blob (hash, mime, data, time_created) \
-             VALUES (?1, ?2, ?3, ?4)",
-            rusqlite::params![hash, file.mime, bytes, now],
-        );
+        items.push((hash, file.mime.clone(), bytes, now));
     }
+    if items.is_empty() {
+        return;
+    }
+    let db = state.engine.db.clone();
+    let _ = db
+        .transaction(move |tx| {
+            let conn = tx.conn();
+            let _ = conn.execute_batch(MEDIA_TABLE);
+            for (hash, mime, bytes, now) in items {
+                let _ = conn.execute(
+                    "INSERT OR IGNORE INTO media_blob (hash, mime, data, time_created) \
+                     VALUES (?1, ?2, ?3, ?4)",
+                    rusqlite::params![hash, mime, bytes, now],
+                );
+            }
+            Ok(())
+        })
+        .await;
 }
 
 async fn media_get(
@@ -922,15 +928,20 @@ async fn media_get(
     Path(hash): Path<String>,
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
-    let conn = state.engine.db.conn();
-    media_table(conn);
-    let row = conn
-        .query_row(
-            "SELECT mime, data FROM media_blob WHERE hash = ?1",
-            [&hash],
-            |row| Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?)),
-        )
-        .optional()
+    let db = state.engine.db.clone();
+    let query_hash = hash.clone();
+    let row = db
+        .transaction(move |tx| {
+            let conn = tx.conn();
+            let _ = conn.execute_batch(MEDIA_TABLE);
+            conn.query_row(
+                "SELECT mime, data FROM media_blob WHERE hash = ?1",
+                [&query_hash],
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?)),
+            )
+            .optional()
+        })
+        .await
         .map_err(|_| ApiError::unknown())?;
     let Some((mime, data)) = row else {
         return Err(ApiError::new(
