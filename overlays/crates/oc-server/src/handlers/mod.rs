@@ -100,6 +100,7 @@ pub fn mount(state: SharedState) -> Router {
     let router = routes()
         .with_state(state)
         .layer(axum::middleware::from_fn(crate::request_validation::schema_error_middleware))
+        .layer(axum::middleware::from_fn(map_unprocessable))
         .layer(axum::middleware::from_fn(catch_panics));
     // RW-06: per-request OTel spans — only compiled (and only emitting)
     // when the `otel` feature + OTEL_EXPORTER_OTLP_ENDPOINT are both
@@ -107,6 +108,20 @@ pub fn mount(state: SharedState) -> Router {
     #[cfg(feature = "otel")]
     let router = router.layer(axum::middleware::from_fn(crate::observability::request_span));
     router
+}
+
+/// 2.4.3 answers 400 for an undecodable payload; axum's extractors answer
+/// 422. Rewrite the status while keeping the standard error envelope.
+async fn map_unprocessable(
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let response = next.run(request).await;
+    if response.status() == axum::http::StatusCode::UNPROCESSABLE_ENTITY {
+        return crate::errors::schema_rejection("Invalid request payload", "Payload")
+            .into_response();
+    }
+    response
 }
 
 /// Panic containment for every API handler (hotfix BUG-D seam): without
