@@ -158,8 +158,16 @@ def main() -> int:
         ("POST", "/api/plugin/install", {}),
     ]
     curated = len(cases)
+    contract_total = 0
     if args.contract:
-        for method, route in contract_cases(args.contract, args.mutating):
+        contract = json.loads(Path(args.contract).read_text())
+        contract_total = len(contract["endpoints"])
+        swept = contract_cases(args.contract, args.mutating)
+        # A silent filter here is how 23 cases once passed as a full sweep.
+        if args.mutating and len(swept) != contract_total:
+            print(f"contract sweep incomplete: {len(swept)}/{contract_total}")
+            return 2
+        for method, route in swept:
             body = None if method == "GET" else {}
             cases.append((method, route, body))
 
@@ -183,6 +191,8 @@ def main() -> int:
             "shape_match": shape_ok,
             "rust_shape": rust_shape,
             "oracle_shape": oracle_shape,
+            "rust_body": None if status_ok and shape_ok else rust_raw[:500],
+            "oracle_body": None if status_ok and shape_ok else oracle_raw[:500],
         })
         label = "KNOWN" if known else ("OK  " if status_ok and shape_ok else "DIFF")
         print(
@@ -194,6 +204,7 @@ def main() -> int:
         "curated_cases": curated,
         "status_matches": sum(item["status_match"] for item in results),
         "shape_matches": sum(item["shape_match"] for item in results),
+        "contract_total": contract_total,
         "known_deviations": KNOWN_DEVIATIONS,
         "results": results,
     }
