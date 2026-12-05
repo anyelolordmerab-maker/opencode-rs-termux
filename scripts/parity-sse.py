@@ -162,12 +162,19 @@ def main() -> int:
     extra = [kind for kind in rust_types if kind not in oracle_types]
     order_ok = [kind for kind in rust_types if kind in oracle_types] == common
 
+    def union_shape(events: list[dict], kind: str) -> dict:
+        keys: dict[str, set[str]] = {}
+        for event in events:
+            if event.get("type") != kind:
+                continue
+            for key, value in shape(event).items():
+                keys.setdefault(key, set()).add(json.dumps(value, sort_keys=True))
+        return {key: sorted(values) for key, values in sorted(keys.items())}
+
     first_shapes = {}
     for kind in common:
-        rust_event = next(e for e in rust["events"] if e.get("type") == kind)
-        oracle_event = next(e for e in oracle["events"] if e.get("type") == kind)
-        rust_shape = shape(rust_event)
-        oracle_shape = shape(oracle_event)
+        rust_shape = union_shape(rust["events"], kind)
+        oracle_shape = union_shape(oracle["events"], kind)
         first_shapes[kind] = {
             "match": rust_shape == oracle_shape,
             "rust": rust_shape,
