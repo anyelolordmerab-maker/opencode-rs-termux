@@ -172,8 +172,17 @@ async fn plugin_list(
     // subsystem is process-global (documented divergence from v2's
     // per-location activation); a plugin-less boot lists empty.
     let plugins = state.plugins.as_ref().map_or_else(Vec::new, |boot| boot.list_info());
-    let data: Vec<Value> =
-        plugins.iter().map(|info| serde_json::to_value(info).unwrap_or(Value::Null)).collect();
+    // The builtin tool-input repair is an internal plugin (no Bun); 2.4.3
+    // lists it alongside the guest plugins.
+    let mut data: Vec<Value> = vec![json!({
+        "id": "opencode.tool.input.repair",
+        "source": { "type": "builtin" },
+        "features": { "server": true },
+        "state": { "status": "active" },
+    })];
+    data.extend(
+        plugins.iter().map(|info| serde_json::to_value(info).unwrap_or(Value::Null)),
+    );
     Ok(json_location_data(&location.as_path().to_string_lossy(), Value::Array(data)))
 }
 
