@@ -5,9 +5,12 @@
 //! behavior: create/read/update/delete, real 404/403 errors, durable state,
 //! and a single native ELF. No JavaScript/Bun delegation exists here.
 
+use axum::body::Body;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{header, HeaderMap, HeaderName, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
+use base64::Engine as _;
+use rusqlite::OptionalExtension as _;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -164,6 +167,10 @@ pub fn routes() -> axum::Router<SharedState> {
         .route(
             "/api/experimental/blob/:id",
             axum::routing::get(blob_get).delete(blob_delete),
+        )
+        .route(
+            "/api/experimental/media/:hash",
+            axum::routing::get(media_get),
         )
         .route(
             "/api/experimental/browser/tunnel",
@@ -645,15 +652,6 @@ fn set_automation_state(
     Ok(json_data(value))
 }
 
-async fn media_get(Path(params): Path<HashMap<String, String>>) -> Result<Response, ApiError> {
-    let hash = param(&params, "hash")?;
-    let value = read(&format!("media:{hash}"));
-    if value.is_null() {
-        return Err(not_found("Media"));
-    }
-    Ok(json_data(value))
-}
-
 fn invalid_request(message: &str) -> ApiError {
     ApiError::new(
         StatusCode::BAD_REQUEST,
@@ -874,4 +872,122 @@ async fn browser_tunnel(headers: axum::http::HeaderMap) -> Response {
         return StatusCode::FORBIDDEN.into_response();
     }
     StatusCode::NOT_IMPLEMENTED.into_response()
+}
+
+// ---------------------------------------------------------------------------
+// Media blobs (2.4.3 `SessionBlob` DB store)
+// ---------------------------------------------------------------------------
+
+const MEDIA_TABLE: &str = "CREATE TABLE IF NOT EXISTS media_blob (\
+     hash TEXT PRIMARY KEY,\
+     mime TEXT NOT NULL,\
+     data BLOB NOT NULL,\
+     time_created INTEGER NOT NULL\
+ );";
+
+fn media_table(conn: &rusqlite::Connection) {
+    let _ = conn.execute_batch(MEDIA_TABLE);
+}
+
+/// Persists prompt attachments as content-addressed blobs so
+/// `GET /api/experimental/media/{hash}` can serve them.
+pub(crate) fn store_media_files(
+    state: &SharedState,
+    files: Option<&[oc_schema::prompt::FileAttachment]>,
+) {
+    let Some(files) = files else { return };
+    if files.is_empty() {
+        return;
+    }
+    let conn = state.engine.db.conn();
+    media_table(conn);
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_secs() as i64);
+    for file in files {
+        let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(file.data.as_bytes()) else {
+            continue;
+        };
+        let hash = oc_util::hash::sha256_hex(&bytes);
+        let _ = conn.execute(
+            "INSERT OR IGNORE INTO media_blob (hash, mime, data, time_created) \
+             VALUES (?1, ?2, ?3, ?4)",
+            rusqlite::params![hash, file.mime, bytes, now],
+        );
+    }
+}
+
+async fn media_get(
+    State(state): State<SharedState>,
+    Path(hash): Path<String>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let conn = state.engine.db.conn();
+    media_table(conn);
+    let row = conn
+        .query_row(
+            "SELECT mime, data FROM media_blob WHERE hash = ?1",
+            [&hash],
+            |row| Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?)),
+        )
+        .optional()
+        .map_err(|_| ApiError::unknown())?;
+    let Some((mime, data)) = row else {
+        return Err(ApiError::new(
+            StatusCode::NOT_FOUND,
+            json!({
+                "_tag": "FileNotFoundError",
+                "path": format!("/api/experimental/media/{hash}"),
+                "message": format!("Media blob not found: {hash}"),
+            }),
+        ));
+    };
+    let etag = format!("\"{hash}\"");
+    let cache = "private, max-age=31536000, immutable";
+    let not_modified = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| {
+            value.split(',').any(|part| {
+                let part = part.trim();
+                part == "*" || part == etag || part.strip_prefix("W/") == Some(etag.as_str())
+            })
+        });
+    if not_modified {
+        let mut response = StatusCode::NOT_MODIFIED.into_response();
+        response.headers_mut().insert(
+            header::ETAG,
+            HeaderValue::from_str(&etag).unwrap_or(HeaderValue::from_static("\"media\"")),
+        );
+        response
+            .headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
+        return Ok(response);
+    }
+    let mut response = Response::new(Body::from(data));
+    let content_type = HeaderValue::from_str(&mime)
+        .unwrap_or_else(|_| HeaderValue::from_static("application/octet-stream"));
+    response
+        .headers_mut()
+        .insert(header::CONTENT_TYPE, content_type);
+    response.headers_mut().insert(
+        header::ETAG,
+        HeaderValue::from_str(&etag).unwrap_or(HeaderValue::from_static("\"media\"")),
+    );
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static(cache));
+    response.headers_mut().insert(
+        header::CONTENT_DISPOSITION,
+        HeaderValue::from_static("inline"),
+    );
+    response.headers_mut().insert(
+        HeaderName::from_static("content-security-policy"),
+        HeaderValue::from_static("default-src 'none'; img-src 'self'; media-src 'self'; sandbox"),
+    );
+    response.headers_mut().insert(
+        HeaderName::from_static("x-content-type-options"),
+        HeaderValue::from_static("nosniff"),
+    );
+    Ok(response)
 }

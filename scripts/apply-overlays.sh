@@ -36,6 +36,7 @@ echo "overlays applied to $DONOR"
 
 OPENAPI_COUNT="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["count"])' "$ROOT/contracts/2.4.3.json")"
 rm -f "$DONOR/crates/oc-server/tests/plugins_production.rs"  # TUI legado: el binario final usa cli-rs
+python3 "$ROOT/scripts/patch-media-2.4.3.py" "$DONOR"
 python3 "$ROOT/scripts/fix-generated-client.py" "$DONOR"
 python3 "$ROOT/scripts/patch-openapi-gen-2.4.3.py" "$DONOR"
 python3 "$ROOT/scripts/pin-openapi-2.4.3.py" "$DONOR" "$OPENAPI_COUNT"
