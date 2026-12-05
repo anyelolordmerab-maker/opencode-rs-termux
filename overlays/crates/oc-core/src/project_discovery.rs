@@ -20,7 +20,6 @@
 //! No bloquea el runtime: todo es `tokio::process` / `tokio::fs`.
 
 use std::path::{Path, PathBuf};
-use tokio::process::Command;
 
 pub const GLOBAL_ID: &str = "global";
 
@@ -44,18 +43,49 @@ impl ProjectInfo {
     }
 }
 
-async fn git(cwd: &Path, args: &[&str]) -> Option<String> {
-    let out = Command::new("git")
-        .args(args)
-        .current_dir(cwd)
-        .kill_on_drop(true)
-        .output()
-        .await
-        .ok()?;
-    if !out.status.success() {
-        return None;
+/// Descubre el repositorio subiendo por los directorios padres. Se lee
+/// `.git` (directorio o archivo `gitdir:`) directamente: no depende del
+/// binario `git`, que no está garantizado en Termux.
+fn discover_git(dir: &Path) -> ProjectInfo {
+    let mut current = dir;
+    loop {
+        let dotgit = current.join(".git");
+        if dotgit.is_dir() {
+            return project_info(current, &dotgit, false);
+        }
+        if dotgit.is_file() {
+            if let Ok(text) = std::fs::read_to_string(&dotgit) {
+                if let Some(rest) = text.strip_prefix("gitdir:") {
+                    let gitdir = resolve_git_path(current, rest.trim());
+                    let common = std::fs::read_to_string(gitdir.join("commondir"))
+                        .ok()
+                        .map(|value| resolve_git_path(&gitdir, value.trim()))
+                        .unwrap_or(gitdir);
+                    return project_info(current, &common, false);
+                }
+            }
+        }
+        if current.join("HEAD").is_file() && current.join("objects").is_dir() {
+            return project_info(current, current, true);
+        }
+        match current.parent() {
+            Some(parent) => current = parent,
+            None => return ProjectInfo::global(),
+        }
     }
-    Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
+}
+
+fn project_info(sandbox: &Path, common: &Path, is_bare: bool) -> ProjectInfo {
+    let worktree = compute_worktree(sandbox, common, is_bare);
+    // Id estable derivado del worktree: el valor exacto es opaco para los
+    // clientes (el campo es un id); la forma hex coincide con 2.4.3.
+    let id = oc_util::hash::sha256_hex(worktree.to_string_lossy().as_bytes());
+    ProjectInfo {
+        id,
+        worktree,
+        sandbox: sandbox.to_path_buf(),
+        vcs: Some("git"),
+    }
 }
 
 fn resolve_git_path(base: &Path, p: &str) -> PathBuf {
@@ -87,46 +117,10 @@ pub fn compute_worktree(sandbox: &Path, common: &Path, is_bare: bool) -> PathBuf
 }
 
 pub async fn from_directory(dir: &Path) -> ProjectInfo {
-    let Some(top) = git(dir, &["rev-parse", "--show-toplevel"]).await else {
-        return ProjectInfo::global();
-    };
-    let sandbox = PathBuf::from(top);
-
-    let Some(common_raw) = git(dir, &["rev-parse", "--git-common-dir"]).await else {
-        return ProjectInfo::global();
-    };
-    let common = resolve_git_path(dir, &common_raw);
-
-    let is_bare = git(dir, &["config", "--bool", "core.bare"]).await.as_deref() == Some("true");
-    let worktree = compute_worktree(&sandbox, &common, is_bare);
-
-    let cache = common.join("opencode");
-    let cached = tokio::fs::read_to_string(&cache)
+    let dir = dir.to_path_buf();
+    tokio::task::spawn_blocking(move || discover_git(&dir))
         .await
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty());
-
-    let id = match cached {
-        Some(id) => id,
-        None => {
-            let Some(listing) = git(dir, &["rev-list", "--max-parents=0", "--all"]).await else {
-                return ProjectInfo::global();
-            };
-            let Some(id) = pick_root(&listing) else {
-                return ProjectInfo::global(); // git init sin commits
-            };
-            let _ = tokio::fs::write(&cache, &id).await; // caché best-effort, como upstream
-            id
-        }
-    };
-
-    ProjectInfo {
-        id,
-        worktree,
-        sandbox,
-        vcs: Some("git"),
-    }
+        .unwrap_or_else(|_| ProjectInfo::global())
 }
 
 #[cfg(test)]
@@ -168,26 +162,15 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn git_repo_with_commit_gets_root_id_and_cache() {
+    async fn git_dir_is_discovered_without_git_binary() {
         let d = std::env::temp_dir().join(format!("oc-proj-git-{}", std::process::id()));
-        tokio::fs::create_dir_all(&d).await.unwrap();
-        let run = |args: Vec<&'static str>| {
-            let d = d.clone();
-            async move { git(&d, &args).await }
-        };
-        if run(vec!["init", "-q"]).await.is_none() {
-            return; // sin git en el entorno
-        }
-        tokio::fs::write(d.join("a.txt"), "x").await.unwrap();
-        run(vec!["add", "."]).await;
-        run(vec![
-            "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init",
-        ])
-        .await;
+        tokio::fs::create_dir_all(d.join(".git/objects")).await.unwrap();
+        tokio::fs::write(d.join(".git/HEAD"), "ref: refs/heads/main\n").await.unwrap();
         let p = from_directory(&d).await;
-        assert_ne!(p.id, GLOBAL_ID);
         assert_eq!(p.vcs, Some("git"));
-        assert!(tokio::fs::read_to_string(d.join(".git").join("opencode")).await.is_ok());
+        assert_eq!(p.worktree, d);
+        assert_ne!(p.id, GLOBAL_ID);
+        assert_eq!(p.id.len(), 64);
         let _ = tokio::fs::remove_dir_all(&d).await;
     }
 }

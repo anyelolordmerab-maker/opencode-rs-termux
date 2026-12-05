@@ -101,9 +101,13 @@ fn model_json(
 ) -> Value {
     let mut value = serde_json::to_value(model).unwrap_or_else(|_| json!({}));
     oc_core::provider_catalog::model_shape::normalize(&mut value);
-    // 2.4.3 `Model.Info` has no `variants` key (additionalProperties=false).
     if let Some(object) = value.as_object_mut() {
-        object.remove("variants");
+        object.entry("variants").or_insert_with(|| json!([]));
+        if snapshot.info.id.as_str() == "opencode" {
+            object
+                .entry("compatibility")
+                .or_insert_with(|| json!({ "reasoningField": "reasoning_content" }));
+        }
     }
     if let Value::Object(map) = &mut value {
         map.insert("providerID".to_owned(), json!(snapshot.info.id.0));
@@ -633,6 +637,20 @@ fn served_provider_json(
         // `plugin/models-dev.ts:41` — every catalog provider registers
         // its env/key integration under its own id.
         map.insert("integrationID".to_owned(), json!(snapshot.info.id.0));
+    }
+    if snapshot.info.id.as_str() == "opencode" {
+        if let Value::Object(map) = &mut value {
+            map.insert(
+                "package".to_owned(),
+                json!("@opencode/ai/providers/openai-compatible"),
+            );
+            let settings = map.entry("settings").or_insert_with(|| json!({}));
+            if let Value::Object(settings) = settings {
+                settings
+                    .entry("baseURL")
+                    .or_insert_with(|| json!("https://opencode.ai/zen/v1"));
+            }
+        }
     }
     if public_zen && snapshot.info.id.as_str() == "opencode" {
         if let Value::Object(map) = &mut value {

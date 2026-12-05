@@ -161,6 +161,7 @@ def main() -> int:
     if args.contract:
         for method, route in contract_cases(args.contract, args.mutating):
             body = None if method == "GET" else {}
+            cases.append((method, route, body))
 
     results = []
     for method, path, body in cases:

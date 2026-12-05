@@ -134,16 +134,33 @@ fn project_json(row: &ProjectTuple) -> Value {
             "color": icon_color,
         })
     });
-    json!({
-        "id": id,
-        "canonical": worktree,
-        "vcs": vcs,
-        "name": name,
-        "icon": icon,
-        "sandboxes": serde_json::from_str::<Value>(sandboxes).unwrap_or(json!([])),
-        "commands": commands.as_deref().and_then(|value| serde_json::from_str::<Value>(value).ok()),
-        "time": { "created": created, "updated": updated, "active": active },
-    })
+    let mut object = serde_json::Map::new();
+    object.insert("id".to_owned(), json!(id));
+    object.insert("canonical".to_owned(), json!(worktree));
+    if let Some(vcs) = vcs {
+        object.insert("vcs".to_owned(), json!(vcs));
+    }
+    if let Some(name) = name {
+        object.insert("name".to_owned(), json!(name));
+    }
+    if let Some(icon) = icon {
+        object.insert("icon".to_owned(), icon);
+    }
+    object.insert(
+        "sandboxes".to_owned(),
+        serde_json::from_str::<Value>(sandboxes).unwrap_or(json!([])),
+    );
+    if let Some(commands) = commands
+        .as_deref()
+        .and_then(|value| serde_json::from_str::<Value>(value).ok())
+    {
+        object.insert("commands".to_owned(), commands);
+    }
+    object.insert(
+        "time".to_owned(),
+        json!({ "created": created, "updated": updated, "active": active }),
+    );
+    Value::Object(object)
 }
 
 async fn project_update(
