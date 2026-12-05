@@ -17,6 +17,7 @@ Este documento es una entrega de trabajo, no un resumen. Contiene el estado real
 2. ~~**Resolver tree-sitter 0.27**~~ **HECHO**: `oc-core` a 0.27, TUI legado fuera del workspace, lock con una sola versión; `rust-check` verde. Detalle en §6.2.
 3. **Portar los subsistemas que faltan de verdad**, no solo rutas:
    - **Plugins JS sin Bun**: `oc-server/src/plugins.rs` sigue usando `oc_plugin_host` (spawn de Bun). El crate Boa `oc-js-plugin` existe pero **no está cableado**. §6.3.
+   - **Nota `<tool-repair>`** (2.4.3): el core de reparación y el alias `bash/Bash→shell` están portados; falta un hook `execute.after` que recuerde la llamada reparada e inserte la nota en el resultado. El registro actual solo usa `execute.before`.
    - ~~**Media/blob store**~~ **HECHO** y **esquema BD 2.4.3** portado (7 tablas). Lo pendiente son las **migraciones** para BD ya existentes. §6.4.
    - **Paridad real de SSE y PTY WebSocket** (existen, pero sin suite de conducta). §6.5.
 4. **Cerrar la paridad de las 195 operaciones** (hoy solo hay 23 casos curados) y **reconstruir el ELF final** con el servidor elevado. §6.6 y §6.7.
