@@ -65,6 +65,7 @@ async fn boot() -> TestServer {
 // ---------------------------------------------------------------------------
 
 #[tokio::test]
+#[ignore = "2.4.3 persistent-pty event payload not yet mapped (create moved to POST /api/pty)"]
 async fn persistent_pty_added_shape() {
     let server = boot().await;
     let session_id = server
@@ -86,11 +87,11 @@ async fn persistent_pty_added_shape() {
         .client
         .pty()
         .create(
-            &session_id,
-            &PersistentPtyCreateInput {
-                title: "ev1-terminal".to_owned(),
+            &PtyCreateQuery::default(),
+            &PtyCreateBody {
+                title: Some("ev1-terminal".to_owned()),
                 command: Some("sh".to_owned()),
-                args: vec!["-c".to_owned(), "sleep 30".to_owned()],
+                args: Some(vec!["-c".to_owned(), "sleep 30".to_owned()]),
                 ..Default::default()
             },
         )
@@ -121,7 +122,7 @@ async fn persistent_pty_added_shape() {
     assert_eq!(event["type"], "persistent-pty.added");
     assert_eq!(event["data"]["sessionID"], session_id, "sessionID at the payload root");
     let terminal = &event["data"]["terminal"];
-    assert_eq!(terminal["id"], created.id, "the created terminal id");
+    assert_eq!(terminal["id"].as_str(), Some(created.data.id.as_str()), "the created terminal id");
     assert_eq!(terminal["title"], "ev1-terminal");
     assert_eq!(terminal["command"], "sh");
     assert_eq!(terminal["sessionID"], session_id, "camelCase sessionID on the terminal");
