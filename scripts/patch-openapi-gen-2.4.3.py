@@ -79,6 +79,13 @@ PARAMS_NEW = """            // 2.4.3 path ids are $refs (Session.ID, Pty.ID, ...
             let pattern = resolved
                 .and_then(|schema| schema.get("pattern"))
                 .and_then(Ordered::as_str)
+                .or_else(|| {
+                    schema
+                        .and_then(|value| value.get("anyOf"))
+                        .and_then(Ordered::as_array)?
+                        .iter()
+                        .find_map(|member| member.get("pattern").and_then(Ordered::as_str))
+                })
                 .and_then(plain_prefix);"""
 
 
