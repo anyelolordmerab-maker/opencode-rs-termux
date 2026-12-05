@@ -27,6 +27,13 @@ grep -rn 'cc::Build\|CXXSTDLIB\|staticlib' recipes/ .github/workflows/
 | 4 | **Crypto C** (`aws-lc-sys`) | librería C | Sí | Sí | ⛔ no portado |
 | 5 | **zlib C** (`libz-sys`) | librería C | Sí | Sí | parcial: `flate2` rust_backend disponible |
 | 6 | **Bun/Node como proceso externo** | runtime | No (no se empaqueta) | Sí, si hay plugins | ⛔ fachada sigue ahí |
+| 7 | **Zig libc++/libc++abi** dentro de `libopentui.a` | incluidos | Sí | Sí | ⛔ depende de 2 |
+| 8 | **`liblog`/`libm`/`libdl`** del linker Android | NEEDED | Sí | Sí | sistema (bionic), inevitable salvo syscall Rust |
+
+Detalle del bloque 2 (medido en `recipes/opentui-sys/build.rs`): el archive
+`libopentui.a` contiene el runtime C++ de Zig; en Android se enlaza además
+`log` (para `__android_log_*`), `m` y `dl`. Quitar el bloque 2 elimina 7 y
+reduce 8 a lo que el linker bionic exige.
 
 Además, **procesos del sistema invocados en runtime** (no son "Rust", pero
 son externos al ELF): `git` (7 sitios), `hg` (1), `bash` (1), `az` (1). El
