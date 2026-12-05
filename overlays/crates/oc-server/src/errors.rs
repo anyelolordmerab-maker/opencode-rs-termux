@@ -133,10 +133,13 @@ pub fn invalid_request_message_field(
     message: impl Into<String>,
     field: impl Into<String>,
 ) -> ApiError {
+    // 2.4.3 reports malformed path ids with `kind: "Params"`; the donor's
+    // 2.0.24 snapshot used a bare `field` key.
+    let _ = field;
     tagged(
         "InvalidRequestError",
         StatusCode::BAD_REQUEST,
-        json!({ "message": message.into(), "field": field.into() }),
+        json!({ "message": message.into(), "kind": "Params" }),
     )
 }
 
