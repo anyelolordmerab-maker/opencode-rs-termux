@@ -35,8 +35,8 @@ def main() -> None:
         raise SystemExit("usage: patch-tool-alias-2.4.3.py <donor-root>")
     target = Path(sys.argv[1]) / "crates/oc-core/src/tool/tool_input_repair.rs"
     text = target.read_text()
-    if '2.4.3 aliases' in text:
-        print("tool alias: already applied")
+    if 'tool-repair>' in text:
+        print("tool alias + note: already applied")
         return
     if OLD not in text:
         raise SystemExit(f"{target}: install_hook anchor not found")
