@@ -160,6 +160,15 @@ jobs:
             --oracle http://127.0.0.1:4099 \
             --out reports/translation/${{ inputs.version }}/parity-sse-android.json
 
+      - name: Differential PTY WebSocket parity
+        if: always()
+        run: |
+          python3 -m pip install --quiet websocket-client
+          python3 scripts/parity-pty.py \
+            --rust http://127.0.0.1:4098 \
+            --oracle http://127.0.0.1:4099 \
+            --out reports/translation/${{ inputs.version }}/parity-pty-android.json
+
       - name: Render parity matrix
         if: always()
         run: |
