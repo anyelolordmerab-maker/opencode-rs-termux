@@ -1217,14 +1217,27 @@ async fn vcs_base(
 
 /// `git rev-parse --verify HEAD` succeeds (git.ts:318-321).
 fn git_has_head(scope: &std::path::Path) -> bool {
-    git_status(scope, &["rev-parse", "--verify", "HEAD"])
+    if git_status(scope, &["rev-parse", "--verify", "HEAD"]) {
+        return true;
+    }
+    // Empty repository (unborn HEAD): 2.4.3 still reports the VCS with the
+    // default branch, and Termux may not ship the git binary at all.
+    scope.join(".git").exists() || git_status(scope, &["rev-parse", "--git-dir"])
 }
 
 /// The checked-out branch short name (git.ts:220-224).
 fn git_current_branch(scope: &std::path::Path) -> Option<String> {
-    git_output(scope, &["symbolic-ref", "--quiet", "--short", "HEAD"])
+    if let Some(branch) = git_output(scope, &["symbolic-ref", "--quiet", "--short", "HEAD"])
         .map(|output| output.trim().to_owned())
         .filter(|branch| !branch.is_empty())
+    {
+        return Some(branch);
+    }
+    // Same fallback without the git binary: read the symbolic HEAD.
+    let head = std::fs::read_to_string(scope.join(".git/HEAD")).ok()?;
+    head.trim()
+        .strip_prefix("ref: refs/heads/")
+        .map(str::to_owned)
 }
 
 /// `git reflog show --max-count=256 --format=%H%x00%gs refs/heads/<branch>`
