@@ -242,6 +242,21 @@ def check_opentui_tree_sitter() -> None:
             fail(f"{file.relative_to(ROOT)}: tree-sitter 0.25 usa el campo .captures, no el metodo")
 
 
+def check_version() -> None:
+    """The build stamps this single VERSION into the CLI and artifacts."""
+    version_file = ROOT / "VERSION"
+    if not version_file.is_file():
+        fail("falta VERSION (fuente única de la versión)")
+    version = version_file.read_text().strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        fail(f"VERSION inválida: {version!r}")
+    workflows = ROOT / ".github/workflows"
+    for wf in workflows.glob("*.yml"):
+        text = wf.read_text()
+        if re.search(r"OPENCODE_VERSION: \d", text):
+            fail(f"{wf.name}: OPENCODE_VERSION debe venir de vars.OPENCODE_VERSION")
+
+
 def check_routes_contract() -> None:
     """The dispatch gate must cover every 2.4.3 operation, and its OpenAPI
     digest must be the frozen document's."""
@@ -300,6 +315,7 @@ def main() -> int:
     check_overlay_sources()
     check_workflow_artifacts()
     check_opentui_tree_sitter()
+    check_version()
     check_routes_contract()
     check_contract()
 

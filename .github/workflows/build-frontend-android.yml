@@ -148,7 +148,7 @@ jobs:
           CXXSTDLIB: c++_static
           RUSTFLAGS: -C link-arg=-lc++abi -C link-arg=-L${{ github.workspace }}/android-libs
           # Without this the CLI reports "local"; 2.4.3 reports its version.
-          OPENCODE_VERSION: 2.4.3
+          OPENCODE_VERSION: ${{ vars.OPENCODE_VERSION }}
           OPENCODE_CLI_NAME: opencode
           OPENCODE_CHANNEL: stable
         run: |

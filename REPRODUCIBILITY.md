@@ -71,10 +71,12 @@ verificarlo con paridad.
 
 ### Riesgos reales del bump
 
-1. **177 referencias literales a 2.4.3** repartidas en 70 archivos
-   (scripts, workflows, docs). Un bump naíf deja texto viejo. Hay que
-   parametrizarlas desde `versions/<version>.lock.json` o un único
-   `VERSION` central antes de 2.4.5.
+1. **Referencias literales a 2.4.3** en scripts/docs (históricas). La fuente
+   única de la versión del binario es `VERSION` (leída por
+   `build-frontend-android.yml` vía `vars.OPENCODE_VERSION` y comprobada por
+   `preflight-static.py`). El bump de build es: actualizar `VERSION` y el
+   repository variable `OPENCODE_VERSION`. Los textos históricos de
+   `contracts/` no se renombran: son el freeze de esa versión.
 2. El OpenAPI creció ~44 KB; pueden aparecer nuevas operaciones (la tabla
    `routes.gen.rs` se regenera, pero los handlers y los tests hay que portar).
 3. El donante es internamente 2.0.24; cada versión nueva amplía la distancia
