@@ -930,16 +930,18 @@ async fn media_get(
 ) -> Result<Response, ApiError> {
     let db = state.engine.db.clone();
     let query_hash = hash.clone();
-    let row = db
+    let row: Option<(String, Vec<u8>)> = db
         .transaction(move |tx| {
             let conn = tx.conn();
             let _ = conn.execute_batch(MEDIA_TABLE);
-            conn.query_row(
-                "SELECT mime, data FROM media_blob WHERE hash = ?1",
-                [&query_hash],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?)),
-            )
-            .optional()
+            let value: Option<(String, Vec<u8>)> = conn
+                .query_row(
+                    "SELECT mime, data FROM media_blob WHERE hash = ?1",
+                    [query_hash.as_str()],
+                    |row| Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?)),
+                )
+                .optional()?;
+            Ok(value)
         })
         .await
         .map_err(|_| ApiError::unknown())?;
