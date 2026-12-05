@@ -109,7 +109,9 @@ opencode-rs-termux-clone/
 
 | Fallo | Evidencia | Causa raíz |
 |---|---|---|
-| `rust-check` rojo (histórico) | run `47360915380` | 231 `E0308` por `location` deepObject; generados corregidos en `dcd98fd`; verificación local en curso |
+| `rust-check` | run `47566772365` verde | host + android + clippy + gate con la tabla 195 y el contrato 2.4.3 |
+| Paridad HTTP real | barrido `47564814160`: 217 casos, 95 diferencias | el arnés ignoraba el contrato; corregido en `b6edabd`; se aplicaron params/body-first y 400 en payload inválido |
+| Media/blob | `48daf09`…`3a01d4e` | `GET /api/experimental/media/:hash` con ETag/304, tabla SQLite y guardado de adjuntos |
 | `tree-sitter` 0.25 vs 0.27 | `opentui-crate/Cargo.toml` restaurado a 0.27; `oc-core` sigue en 0.25; `oc-tui` legado usa `opentui-core` 0.25 | `tree-sitter` declara `links`; no pueden convivir dos versiones |
 | Plugins sin Boa | `oc-server/src/plugins.rs` usa `oc_plugin_host` (Bun); `oc-js-plugin` no se importa | falta cablear el motor Boa y eliminar Bun |
 | Media/blob | `/api/experimental/media/:hash` sin handler; no hay tablas `blob`/`blob_ref` | subsistema `SessionBlob` de 2.4.3 no portado |
