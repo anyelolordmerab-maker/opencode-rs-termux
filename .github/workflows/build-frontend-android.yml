@@ -198,6 +198,12 @@ jobs:
           mkdir -p dist
           cp "$BIN" dist/opencode-native
           (cd dist && sha256sum opencode-native > opencode-native.sha256)
+          # Public release artifact: one ELF + its checksum.
+          if command -v zstd >/dev/null 2>&1; then
+            sh scripts/package-release.sh dist/opencode-native 2.4.3 dist
+          else
+            echo "::warning::zstd not available; shipping the bare ELF + sha256"
+          fi
           ls -lh dist
           cp /tmp/frontend.log frontend.log
 
