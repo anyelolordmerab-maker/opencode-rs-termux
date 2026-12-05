@@ -129,6 +129,7 @@ jobs:
           DONOR_DIR=vendor/eternal130 scripts/verify-patches.sh
           scripts/patch-donor-android.sh vendor/eternal130
       - name: Clippy audit (report, non-blocking)
+        continue-on-error: true
         run: |
           cd vendor/eternal130
           set +e
