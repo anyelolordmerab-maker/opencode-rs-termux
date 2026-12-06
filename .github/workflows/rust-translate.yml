@@ -166,6 +166,29 @@ jobs:
             bun "$CLI" serve --port '{port}' || true
           rust-anything app front-door "$V" || true
 
+      - name: Preflight translation (all blockers at once)
+        if: ${{ inputs.execute }}
+        run: |
+          set -uo pipefail
+          V="upstream/${{ inputs.version }}"
+          mkdir -p "reports/translation/${{ inputs.version }}"
+          {
+            echo "# Translation preflight — ${{ inputs.version }}"
+            echo
+            echo "## Profile (hot functions)"
+            rust-anything profile "$V" -- node scripts/ci/bench.mjs 2>&1 | head -120 || true
+            echo
+            echo "## Lift report (all gates, obligations, wired units)"
+            rust-anything app lift "$V" --json 2>&1 | head -200 || true
+            echo
+            echo "## Build/artifacts"
+            ls -l "$V/rust/target/release/opencode" 2>&1 || true
+          } | tee "reports/translation/${{ inputs.version }}/PREFLIGHT.md"
+          BLOCKERS=$(grep -cE '^error:|no hot function|Not lifted|No such file|workload failed' \
+            "reports/translation/${{ inputs.version }}/PREFLIGHT.md" || true)
+          echo "TOTAL_TRANSLATION_BLOCKERS=$BLOCKERS"
+          echo "::warning::translation preflight found $BLOCKERS blockers (see PREFLIGHT.md)"
+
       - name: Port units
         if: ${{ inputs.execute }}
         env:
