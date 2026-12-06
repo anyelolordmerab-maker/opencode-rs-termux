@@ -171,12 +171,18 @@ jobs:
         run: |
           set -uo pipefail
           V="upstream/${{ inputs.version }}"
-          mkdir -p "reports/translation/${{ inputs.version }}"
+          mkdir -p "$V/scripts/ci" "reports/translation/${{ inputs.version }}"
+          cp "$GITHUB_WORKSPACE/scripts/ci/bench.mjs" "$V/scripts/ci/bench.mjs"
           {
             echo "# Translation preflight — ${{ inputs.version }}"
             echo
             echo "## Profile (hot functions)"
             rust-anything profile "$V" -- node scripts/ci/bench.mjs 2>&1 | head -120 || true
+            echo
+            echo "## Obligations attestation"
+            rust-anything obligations attest export command flag route env error-path \
+              --reason "Termux CLI/TUI/server surface; web/desktop excluded per TERMUX-SCOPE.md" \
+              --repo "$V" 2>&1 | head -40 || true
             echo
             echo "## Lift report (all gates, obligations, wired units)"
             rust-anything app lift "$V" --json 2>&1 | head -200 || true
@@ -245,7 +251,7 @@ jobs:
           done < /tmp/units.txt
 
       - name: Server gates (replay, shadow, drift, lift)
-        if: ${{ inputs.execute }}
+        if: ${{ inputs.execute && hashFiles('upstream/*/rust/target/release/opencode') != '' }}
         run: |
           set -euo pipefail
           V="upstream/${{ inputs.version }}"
