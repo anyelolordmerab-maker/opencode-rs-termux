@@ -104,14 +104,11 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-pub mod bun;
 pub mod context;
-pub mod host_js;
 pub mod json_schema;
 pub mod protocol;
 pub mod registrations;
 pub mod resolve;
-pub mod supervisor;
 pub mod tap;
 pub mod ui;
 
@@ -134,16 +131,13 @@ pub use resolve::{
     PluginSourceKind, Resolution, ResolvedPlugin, PLUGIN_SOURCE_DIRECTORIES,
 };
 pub use supervisor::{
-    HostError, RevisionState, RpcEventPort, StoragePort, StorageScanQuery, SupervisorConfig,
+    HostError, RevisionState, RpcEventPort, StoragePort, StorageScanQuery, 
 };
 pub use tap::{BroadcastTap, TapEvent};
 pub use ui::{
     parse_select_spec, PluginDialogOption, PluginDialogSpec, PluginSectionSpec, PluginSelectAction,
     TabsOpKind, TuiRouteView, UiRequest,
 };
-
-/// The embedded guest script (materialized into the sandbox at start).
-const HOST_JS: &str = include_str!("host/host.js");
 
 /// Sandbox root for host processes (gate constraint: `/tmp/opencode`,
 /// PID-unique top-level names).
@@ -424,116 +418,33 @@ impl PluginHost {
         mut config: PluginHostConfig,
         entries: &[PathBuf],
     ) -> Self {
-        let runtime = match self.runtime.clone() {
-            Some(runtime) => runtime,
-            None if entries.is_empty() => {
-                stderrln!(
-                    "opencode plugin-host: start requested but no guest runtime (bun/node) is present; staying disabled"
-                );
-                return self;
-            }
-            // Pure-Rust build: never download or spawn Bun/Node. Plugin JS
-            // is already loaded into `embedded` (Boa) by `load_embedded`;
-            // an empty embedded runtime simply means no guest plugins.
-            None => return self,
-        };
-        // The node track is not the default — name it so a fallback
-        // boot is diagnosable from the log alone (path only; no probe
-        // spawn for a version string).
-        if let bun::GuestRuntime::Node(path) = &runtime {
-            stderrln!("opencode plugin-host: using the node runtime track ({})", path.display());
-        }
-        let sandbox = sandbox_dir();
-        if let Err(error) = host_js::materialize(&sandbox, HOST_JS) {
-            stderrln!(
-                "opencode plugin-host: cannot materialize host.js into {}: {error}; plugin subsystem disabled",
-                sandbox.display()
-            );
-            return self;
-        }
-        let supervisor_config = supervisor_config(&mut config, runtime, &sandbox, entries);
-        let (stop_tx, mut stop_rx) = tokio::sync::watch::channel(false);
-        let (parts_tx, parts_rx) = std::sync::mpsc::channel::<FacadeParts>();
-        let thread = std::thread::Builder::new()
-            .name("oc-plugin-host".into())
-            .spawn(move || {
-                // A multi-thread runtime: bridge calls arrive from the
-                // caller's thread via `Handle::block_on` while this
-                // thread keeps every spawned task (reader/writer/pump/
-                // supervise) driving — a current-thread runtime parked
-                // on a stop signal would freeze them all.
-                let Ok(runtime) = tokio::runtime::Builder::new_multi_thread()
-                    .worker_threads(2)
-                    .enable_all()
-                    .build()
-                else {
-                    return; // parts_tx dropped → caller records the failure
-                };
-                let supervisor = runtime.block_on(supervisor::Supervisor::start(supervisor_config));
-                match supervisor {
-                    Ok(supervisor) => {
-                        let _ = parts_tx.send(FacadeParts {
-                            shared: Some(Arc::clone(&supervisor.shared)),
-                            tap: Some(supervisor.tap_tx.clone()),
-                            handle: Some(runtime.handle().clone()),
-                            stop: Some(stop_tx),
-                            error: None,
-                        });
-                        // Drive the runtime until shutdown: leaving the
-                        // loop drops it (and the child, via
-                        // kill_on_drop).
-                        runtime.block_on(async move {
-                            while stop_rx.changed().await.is_ok() {
-                                if *stop_rx.borrow() {
-                                    break;
-                                }
-                            }
-                        });
-                        supervisor.shutdown();
-                    }
-                    Err(error) => {
-                        let _ = parts_tx.send(FacadeParts {
-                            shared: None,
-                            tap: None,
-                            handle: Some(runtime.handle().clone()),
-                            stop: Some(stop_tx),
-                            error: Some(error),
-                        });
+        // Pure-Rust build: guest plugins run in the embedded Boa runtime.
+        // Load each discovered entry directly; never materialize host.js
+        // and never spawn Bun/Node.
+        let mut loaded = 0;
+        for entry in entries {
+            let name = entry
+                .file_stem()
+                .map(|value| value.to_string_lossy().into_owned())
+                .unwrap_or_else(|| format!("plugin-{loaded}"));
+            match std::fs::read_to_string(entry) {
+                Ok(source) => {
+                    if let Err(error) = self.embedded.load(&name, &source) {
+                        stderrln!("opencode plugin-host: {name}: Boa load failed: {error}");
+                    } else {
+                        loaded += 1;
                     }
                 }
-            })
-            .ok();
-        let parts = parts_rx.recv_timeout(Duration::from_secs(30)).ok();
-        if let Some(parts) = parts {
-            let shared = parts.shared.unwrap_or_else(|| {
-                let (outbound, receiver) = tokio::sync::mpsc::unbounded_channel();
-                drop(receiver); // requests fail fast with Exited
-                Arc::new(supervisor::Shared::dead(outbound))
-            });
-            let tap = parts.tap.map_or_else(BroadcastTap::disabled, BroadcastTap::live);
-            self.facade = Some(Arc::new(Facade {
-                shared,
-                runtime: parts.handle,
-                tap,
-                stop: parts.stop,
-                thread: Mutex::new(thread),
-                start_error: Mutex::new(parts.error),
-            }));
-        } else {
-            // The host thread died or never started (runtime build
-            // failure): dead facade, `wait_ready` stays false.
-            let (outbound, receiver) = tokio::sync::mpsc::unbounded_channel();
-            drop(receiver);
-            self.facade = Some(Arc::new(Facade {
-                shared: Arc::new(supervisor::Shared::dead(outbound)),
-                runtime: None,
-                tap: BroadcastTap::disabled(),
-                stop: None,
-                thread: Mutex::new(thread),
-                start_error: Mutex::new(Some("plugin host thread failed to start".into())),
-            }));
+                Err(error) => stderrln!("opencode plugin-host: {}: {error}", entry.display()),
+            }
         }
-        self
+        if loaded == 0 && entries.is_empty() {
+            stderrln!(
+                "opencode plugin-host: no guest plugin entries; embedded Boa runtime is idle"
+            );
+        }
+        let _ = &mut config;
+        return self;
     }
 
     /// The managed-bun bootstrap ([`PluginHost::start_detached_with`]'s
@@ -1381,43 +1292,6 @@ impl PluginHost {
 /// The supervisor config assembled from the caller-facing one (the
 /// `start_detached_with` body stayed under clippy's line budget once
 /// the port seams landed).
-fn supervisor_config(
-    config: &mut PluginHostConfig,
-    runtime: bun::GuestRuntime,
-    sandbox: &std::path::Path,
-    entries: &[PathBuf],
-) -> SupervisorConfig {
-    SupervisorConfig {
-        runtime,
-        host_js: sandbox.join("host.js"),
-        cwd: sandbox.to_owned(),
-        entries: entries.to_vec(),
-        registration_timeout: config.registration_timeout,
-        dispatch_timeout: config.dispatch_timeout,
-        restart_backoff_base: config.restart_backoff_base,
-        restart_backoff_max: config.restart_backoff_max,
-        max_plugin_crashes: config.max_plugin_crashes,
-        max_restarts: config.max_restarts,
-        env: std::mem::take(&mut config.env),
-        host_state: std::mem::take(&mut config.host_state),
-        session_port: config.session_port.take().or_else(|| Some(Arc::new(NoSessionEngine))),
-        sdk_port: config.sdk_port.take().or_else(|| Some(Arc::new(NoSdkEngine))),
-        tool_port: config.tool_port.take().or_else(|| Some(Arc::new(NoToolEngine))),
-        storage_port: config.storage_port.take(),
-        permission_port: config.permission_port.take(),
-        websearch_port: config.websearch_port.take(),
-        vcs_port: config.vcs_port.take(),
-        worktree_port: config.worktree_port.take(),
-        provider_port: config.provider_port.take(),
-        model_port: config.model_port.take(),
-        reference_port: config.reference_port.take(),
-        terminal_port: config.terminal_port.take(),
-        integration_port: config.integration_port.take(),
-        rpc_event_port: config.rpc_event_port.take(),
-        entry_options: std::mem::take(&mut config.entry_options),
-        tui_only: config.tui_only,
-    }
-}
 
 struct FacadeParts {
     shared: Option<Arc<supervisor::Shared>>,
