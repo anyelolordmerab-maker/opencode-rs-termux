@@ -3,15 +3,15 @@
 ## Profile (hot functions)
 # Profile: `node scripts/ci/bench.mjs`
 
-27 ms in all; 41% of it in the repository's own code.
+80 ms in all; 30% of it in the repository's own code.
 
 | Function | File | Total | Self | Calls | Unit |
 | --- | --- | ---: | ---: | ---: | --- |
-| `(anonymous):1` | `scripts/ci/bench.mjs:1` | 41% (11 ms) | 11 ms | - | `scripts/ci/` |
+| `(anonymous):1` | `scripts/ci/bench.mjs:1` | 35% (28 ms) | 24 ms | - | `scripts/ci/` |
 
 ## How far to trust this
 
-- The run took 27 ms, start-up included: shares of a run this short move by tens of points between runs. Loop the workload or give it a bigger input before acting on a share.
+- The run took 80 ms, start-up included: shares of a run this short move by tens of points between runs. Loop the workload or give it a bigger input before acting on a share.
 
 
 ## Obligations attestation
