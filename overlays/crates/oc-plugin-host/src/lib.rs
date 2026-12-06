@@ -432,10 +432,10 @@ impl PluginHost {
                 );
                 return self;
             }
-            None => match self.bootstrap_bun() {
-                Some(bun) => bun::GuestRuntime::Bun(bun),
-                None => return self,
-            },
+            // Pure-Rust build: never download or spawn Bun/Node. Plugin JS
+            // is already loaded into `embedded` (Boa) by `load_embedded`;
+            // an empty embedded runtime simply means no guest plugins.
+            None => return self,
         };
         // The node track is not the default — name it so a fallback
         // boot is diagnosable from the log alone (path only; no probe
