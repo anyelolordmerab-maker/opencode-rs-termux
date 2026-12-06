@@ -289,3 +289,8 @@ oráculo.
 - Un solo ELF `aarch64-bionic`, sin Bun/Node externo y sin `.so` sueltos.
 - `--version`, `serve`, API y TUI funcionando en Termux con el mismo
   comportamiento que el OpenCode instalado.
+
+## Progreso 2026-12-06 — port a mano
+
+- **`job` (HECHO, run `47666697244` verde)**: `overlays/crates/oc-server/src/handlers/job_engine.rs` traduce línea a línea `packages/core/src/job/list.ts` (`toItem`, `item`, `read`), con la generación viva ganando por `notificationID`, backgrounded al final y test de las 5 variantes de recovery (codemode/shell/subagent/video/image). `job_list` usa la tabla `job` real vía `Database::transaction`. Fuente TS congelada en `reference/protocol/job243/`.
+
