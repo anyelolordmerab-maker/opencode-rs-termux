@@ -439,7 +439,9 @@ async fn job_list(
     // real `job` table instead of a generic KV scan.
     let db = state.engine.db.clone();
     let mut jobs = db
-        .transaction(move |tx| super::job_engine::read(tx.conn()))
+        .transaction(move |tx| {
+            super::job_engine::read(tx.conn()).map_err(oc_core::database::DbError::from)
+        })
         .await
         .map_err(|_| ApiError::unknown())?;
     jobs.retain(|entry| {
