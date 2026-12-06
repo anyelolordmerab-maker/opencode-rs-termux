@@ -176,6 +176,9 @@ jobs:
         run: |
           set -euo pipefail
           V="upstream/$VERSION"
+          # rust-anything changes cwd to $V: plant the Node workload there.
+          mkdir -p "$V/scripts/ci"
+          cp "$GITHUB_WORKSPACE/scripts/ci/bench.mjs" "$V/scripts/ci/bench.mjs"
           mkdir -p "reports/translation/$VERSION/units"
           if [ -n "$UNITS" ]; then
             printf '%s\n' "$UNITS" | tr ',' '\n' | sed '/^$/d' > /tmp/units.txt
