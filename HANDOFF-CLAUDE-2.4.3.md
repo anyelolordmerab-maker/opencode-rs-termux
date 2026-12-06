@@ -114,6 +114,23 @@ opencode-rs-termux-clone/
 - **Empaquetado**: `scripts/package-release.sh` → `.tar.zst` + `.sha256`.
 - **Plugin builtin** `opencode.tool.input.repair` listado; su núcleo de reparación está portado; la capa 2.4.3 (alias/nota) sigue pendiente (§6.3).
 
+
+### 3.1 bis — Corrección de proceso (2026-12-06)
+
+La skill `termux-native-builds` y `reports/MISSING-RUST.md` son la fuente
+canónica. Antes de actuar: **leer skill + memoria + reportes**. He estado
+parcheando el donante 2.0.24 y rompiendo código ya verificado (run
+`47582087572` fallido por un `oc-plugin-host` editado a mano); se restauró
+al estado verde (`94d5475`, run `47654732242`).
+
+El pipeline correcto es `rust-translate.yml` (arreglado en `93996b7`):
+congelar versión → bridge → record → `go` por unidad → **gate por unidad** →
+wire → replay → shadow → drift → **lift**. Nunca declarar portado sin gate.
+Inventario real: 5709 símbolos (1291 cubiertos por cli-rs, 4418 to-port),
+olas 1-5 para Termux; ola 6 (UI web) excluida por `TERMUX-SCOPE.md`.
+
+Todo lo pesado corre en GitHub Actions; el teléfono solo ejecuta el ELF.
+
 ### 3.2 Roto ahora mismo
 
 | Fallo | Evidencia | Causa raíz |
