@@ -199,7 +199,26 @@ jobs:
             done
           fi
 
-      - name: Server gates
+      - name: Wire and gate each ported unit
+        if: ${{ inputs.execute }}
+        run: |
+          set -euo pipefail
+          V="upstream/${{ inputs.version }}"
+          # A unit is not done until its gate passes (skill rule). Wire the
+          # bridge, gate it, and only then connect it to the app.
+          while IFS= read -r unit; do
+            [ -z "$unit" ] && continue
+            echo "== gate $unit"
+            rust-anything gate "$V" --function "$unit" \
+              -- $WORKLOAD 2>&1 | tee -a "reports/translation/${{ inputs.version }}/gates.log" || {
+                echo "::warning::gate failed for $unit; not wired"
+                continue
+              }
+            rust-anything app wire "$V" --function "$unit" \
+              -- $WORKLOAD || echo "::warning::wire skipped for $unit"
+          done < /tmp/units.txt
+
+      - name: Server gates (replay, shadow, drift, lift)
         if: ${{ inputs.execute }}
         run: |
           set -euo pipefail
@@ -207,6 +226,8 @@ jobs:
           rust-anything app replay "$V" --build "$V/rust/target/release/opencode" || true
           rust-anything app shadow "$V" -- bun "$V/packages/cli/src/index.ts" --version || true
           rust-anything app drift  "$V" -- bun "$V/packages/cli/src/index.ts" --version || true
+          # Only lift when every wired unit passed replay with no TS fallback.
+          rust-anything app lift "$V" || echo "::warning::lift blocked by replay/fallback gates"
 
       - name: Collect reports
         if: always()
