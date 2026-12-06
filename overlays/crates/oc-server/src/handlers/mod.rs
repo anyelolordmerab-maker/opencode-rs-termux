@@ -33,6 +33,7 @@ pub mod common;
 pub mod config;
 pub mod credential;
 pub mod experimental;
+pub mod job_engine;
 pub mod form;
 pub mod fs;
 pub mod fs_fuzzysort;

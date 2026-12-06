@@ -432,40 +432,39 @@ struct JobQuery {
 }
 
 async fn job_list(
+    State(state): State<SharedState>,
     axum::extract::Query(query): axum::extract::Query<JobQuery>,
 ) -> Result<Response, ApiError> {
-    let mut jobs = list("job:");
+    // 2.4.3 `JobList.read`: persisted rows joined with live jobs, from the
+    // real `job` table instead of a generic KV scan.
+    let db = state.engine.db.clone();
+    let mut jobs = db
+        .transaction(move |tx| super::job_engine::read(tx.conn()))
+        .await
+        .map_err(|_| ApiError::unknown())?;
     jobs.retain(|entry| {
-        let data = &entry["data"];
         if let Some(session) = &query.session_id {
-            if data.get("sessionID").and_then(Value::as_str) != Some(session.as_str()) {
+            if entry.get("sessionID").and_then(Value::as_str) != Some(session.as_str()) {
                 return false;
             }
         }
         if let Some(kind) = &query.kind {
-            if data.get("kind").and_then(Value::as_str) != Some(kind.as_str()) {
+            if entry.get("kind").and_then(Value::as_str) != Some(kind.as_str()) {
                 return false;
             }
         }
         if let Some(status) = &query.status {
             let wanted = match status.as_str() {
-                "running" => "running",
-                "completed" => "completed",
-                "error" => "error",
-                "cancelled" => "cancelled",
+                "running" | "completed" | "error" | "cancelled" => status.as_str(),
                 _ => return false,
             };
-            if data.get("status").and_then(Value::as_str) != Some(wanted) {
+            if entry.get("status").and_then(Value::as_str) != Some(wanted) {
                 return false;
             }
         }
         true
     });
-    let data: Vec<Value> = jobs
-        .into_iter()
-        .map(|entry| entry["data"].clone())
-        .collect();
-    Ok(json_data(Value::Array(data)))
+    Ok(json_data(Value::Array(jobs)))
 }
 
 async fn job_cancel(Path(params): Path<HashMap<String, String>>) -> Result<Response, ApiError> {
