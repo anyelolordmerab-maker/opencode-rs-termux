@@ -388,7 +388,8 @@ impl PluginHost {
     /// Whether the subsystem is (or can be) live.
     #[must_use]
     pub fn enabled(&self) -> bool {
-        self.runtime.is_some()
+        // Pure-Rust host: the embedded Boa runtime is always available.
+        true
     }
 
     /// The picked runtime track (diagnostics; `None` = disabled).
@@ -537,8 +538,44 @@ impl PluginHost {
     /// theme documents, plugin statuses). Empty on the disabled host.
     #[must_use]
     pub fn registrations(&self) -> RegistrationSnapshot {
-        let Some(facade) = &self.facade else { return RegistrationSnapshot::default() };
-        facade.shared.registrations.read().expect("registrations poisoned").snapshot()
+        let mut snapshot = self
+            .facade
+            .as_ref()
+            .map(|facade| {
+                facade
+                    .shared
+                    .registrations
+                    .read()
+                    .expect("registrations poisoned")
+                    .snapshot()
+            })
+            .unwrap_or_default();
+        // Merge commands contributed by guest plugins running in the
+        // embedded Boa runtime (pure Rust, no Bun/Node).
+        if let Ok(value) = self.embedded.registrations() {
+            if let Some(commands) = value.get("commands").and_then(|v| v.as_array()) {
+                for command in commands {
+                    let name = command.get("name").and_then(|v| v.as_str()).unwrap_or("");
+                    if name.is_empty() || snapshot.commands.iter().any(|c| c.name == name) {
+                        continue;
+                    }
+                    snapshot.commands.push(registrations::PluginCommand {
+                        name: name.to_owned(),
+                        description: command
+                            .get("description")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_owned(),
+                        title: String::new(),
+                        source: "plugin".to_owned(),
+                        keybind: None,
+                        keymap: Vec::new(),
+                        loader: None,
+                    });
+                }
+            }
+        }
+        snapshot
     }
 
     /// The post-ingest broadcast tap (a no-op tap on the disabled

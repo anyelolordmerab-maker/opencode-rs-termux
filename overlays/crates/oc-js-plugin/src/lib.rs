@@ -20,11 +20,26 @@ pub struct JsPluginHost {
     plugins: Mutex<Vec<Plugin>>,
 }
 
+// Pure-Rust equivalent of the `host.js` context surface (no subprocess,
+// no NDJSON IPC): plugins register hooks/commands/tools directly in Boa and
+// the host reads them back as native JSON structures.
 const PRELUDE: &str = r#"
 globalThis.__oc_hooks = {};
+globalThis.__oc_commands = [];
+globalThis.__oc_tools = [];
+globalThis.__oc_events = [];
 globalThis.opencode = {
   hook: function (name, fn) { globalThis.__oc_hooks[name] = fn; },
-  command: { add: function (c) { globalThis.__oc_hooks['command.add'] = c; } },
+  command: { add: function (c) { globalThis.__oc_commands.push(c); } },
+  tool: {
+    register: function (t) { globalThis.__oc_tools.push(t); },
+    execute: { before: function (n, fn) { globalThis.__oc_hooks['tool.execute.before:' + n] = fn; },
+               after:  function (n, fn) { globalThis.__oc_hooks['tool.execute.after:'  + n] = fn; } }
+  },
+  event: { subscribe: function (e) { globalThis.__oc_events.push(e); } },
+  app: { get: function () { return { version: '2.4.3' }; } },
+  storage: { get: function () { return { read: function () { return undefined; }, write: function () {} }; } },
+  $: function () { return { session: {}, project: {} }; },
 };
 "#;
 
@@ -84,6 +99,33 @@ impl JsPluginHost {
             context.eval(Source::from_bytes(expression.as_bytes())).map_err(|e| e.to_string())?;
         value.to_json(&mut context).map(|out| out.unwrap_or(Json::Null)).map_err(|e| e.to_string())
     }
+
+    /// Registration snapshot: commands, tools, event subscriptions and hook
+    /// names contributed by the loaded plugins. This is the pure-Rust
+    /// replacement for the `load` JSON-RPC reply in `host.js`.
+    #[must_use]
+    pub fn registrations(&self) -> Result<Json, String> {
+        let plugins = self.plugins.lock().map_err(|e| e.to_string())?.clone();
+        let mut context = Context::default();
+        context.eval(Source::from_bytes(PRELUDE)).map_err(|e| e.to_string())?;
+        for plugin in &plugins {
+            context
+                .eval(Source::from_bytes(plugin.source.as_str()))
+                .map_err(|e| format!("{}: {e}", plugin.name))?;
+        }
+        let expression = r#"(function () {
+            var hooks = globalThis.__oc_hooks;
+            return {
+              hooks: Object.keys(hooks),
+              commands: globalThis.__oc_commands,
+              tools: globalThis.__oc_tools,
+              events: globalThis.__oc_events,
+            };
+        })()"#;
+        let value: JsValue =
+            context.eval(Source::from_bytes(expression.as_bytes())).map_err(|e| e.to_string())?;
+        value.to_json(&mut context).map(|out| out.unwrap_or(Json::Null)).map_err(|e| e.to_string())
+    }
 }
 
 #[cfg(test)]
@@ -100,5 +142,27 @@ mod tests {
         .unwrap();
         let out = host.dispatch("echo", &serde_json::json!({ "value": 21 })).unwrap();
         assert_eq!(out["value"], 42);
+    }
+
+    #[test]
+    fn registrations_capture_commands_tools_events_and_domain_hooks() {
+        let host = JsPluginHost::new();
+        host.load(
+            "demo",
+            r#"
+            opencode.command.add({ name: 'hw.hello', description: 'say hi' });
+            opencode.tool.register({ id: 'hw.tool', description: 'a tool' });
+            opencode.tool.execute.before('bash', function (i) { return i; });
+            opencode.event.subscribe({ type: 'session.created' });
+            opencode.hook('chat.message', function (i) { return i; });
+            "#,
+        )
+        .unwrap();
+        let out = host.registrations().unwrap();
+        assert_eq!(out["commands"][0]["name"], "hw.hello");
+        assert_eq!(out["tools"][0]["id"], "hw.tool");
+        assert_eq!(out["events"][0]["type"], "session.created");
+        assert!(out["hooks"].as_array().unwrap().iter().any(|h| h == "tool.execute.before:bash"));
+        assert!(out["hooks"].as_array().unwrap().iter().any(|h| h == "chat.message"));
     }
 }
