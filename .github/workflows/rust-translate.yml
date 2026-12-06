@@ -33,7 +33,7 @@ on:
       workload:
         description: "Workload command for rust-anything go"
         required: false
-        default: "bun packages/cli/src/index.ts --version"
+        default: "node scripts/ci/bench.mjs"
       publish:
         description: "Commit contracts/reports back to main"
         type: boolean
@@ -224,8 +224,10 @@ jobs:
           set -euo pipefail
           V="upstream/${{ inputs.version }}"
           rust-anything app replay "$V" --build "$V/rust/target/release/opencode" || true
-          rust-anything app shadow "$V" -- bun "$V/packages/cli/src/index.ts" --version || true
-          rust-anything app drift  "$V" -- bun "$V/packages/cli/src/index.ts" --version || true
+          rust-anything app shadow "$V" \
+            --build "$V/rust/target/release/opencode" --requests 3 || true
+          rust-anything app drift  "$V" \
+            --build "$V/rust/target/release/opencode" || true
           # Only lift when every wired unit passed replay with no TS fallback.
           rust-anything app lift "$V" || echo "::warning::lift blocked by replay/fallback gates"
 
