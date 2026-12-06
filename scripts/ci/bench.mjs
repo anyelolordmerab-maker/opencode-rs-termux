@@ -35,9 +35,23 @@ for (const [file, name] of targets) {
   }
 }
 
-// Guarantee a non-empty V8 profile even if no TS module loaded.
+// Guarantee a longer, non-empty V8 profile: repeat the concrete calls so a
+// portable exported function dominates self time, not the benchmark wrapper.
 let sink = 0;
-for (let i = 0; i < 2_000_000; i++) sink = (sink + i) % 997;
+for (let round = 0; round < 60; round++) {
+  for (const [file, name] of targets) {
+    if (!existsSync(file)) continue;
+    try {
+      const module = await import(pathToFileURL(resolve(file)).href);
+      const fn = module[name] ?? module.default?.[name];
+      if (typeof fn === "function") {
+        const value = fn({}, {});
+        if (value && typeof value.then === "function") await value;
+      }
+    } catch { /* keep profiling */ }
+  }
+  for (let i = 0; i < 50_000; i++) sink = (sink + i) % 997;
+}
 if (process.env.OPENCODE_BENCH_VERBOSE) {
   console.error(`bench: touched ${touched} modules, sink=${sink}`);
 }
