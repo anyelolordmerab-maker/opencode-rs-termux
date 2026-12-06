@@ -33,7 +33,7 @@ on:
       workload:
         description: "Workload command for rust-anything go"
         required: false
-        default: "node scripts/ci/bench.mjs"
+        default: "node --import tsx scripts/ci/bench.mjs"
       publish:
         description: "Commit contracts/reports back to main"
         type: boolean
@@ -165,6 +165,10 @@ jobs:
           rust-anything app record --http "$V" -- \
             bun "$CLI" serve --port '{port}' || true
           rust-anything app front-door "$V" || true
+
+      - name: Install tsx for the Node profile workload
+        if: ${{ inputs.execute }}
+        run: npm install --no-save --silent tsx
 
       - name: Preflight translation (all blockers at once)
         if: ${{ inputs.execute }}
